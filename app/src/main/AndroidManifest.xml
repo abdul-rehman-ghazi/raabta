@@ -55,6 +55,15 @@
             </intent-filter>
         </service>
 
+        <receiver android:name=".widget.NamazWidgetReceiver" android:exported="true" android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/namaz_widget_info" />
+        </receiver>
+
         <!-- Direct-boot aware so an overdue namaz unmute runs before the first unlock after a reboot. -->
         <receiver
             android:name=".namaz.UnmuteAlarmReceiver"
