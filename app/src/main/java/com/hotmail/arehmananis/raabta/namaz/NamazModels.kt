@@ -18,6 +18,18 @@ enum class Profile { MALE, FEMALE }
  */
 fun Profile.recognisesNamazFromSilence(): Boolean = this == Profile.MALE
 
+/**
+ * Only Male matches silences to prayer times, so only Male cannot work without a location.
+ * For Female the location just names the prayer for the Namaz button, tile and widget.
+ */
+fun Profile.needsPrayerLocation(): Boolean = recognisesNamazFromSilence()
+
+/** How long the Namaz button silences when no prayer matches, e.g. when no location is set. */
+fun Profile.buttonFallback(): Duration = when (this) {
+    Profile.MALE -> 20.minutes
+    Profile.FEMALE -> 15.minutes
+}
+
 /** A prayer as the app treats it: Jumu'ah replaces Dhuhr on Friday for men; Ramadan Isha replaces Isha in Ramadan. */
 enum class NamazKind { FAJR, DHUHR, JUMUAH, ASR, MAGHRIB, ISHA, RAMADAN_ISHA }
 

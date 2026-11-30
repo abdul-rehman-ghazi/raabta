@@ -48,10 +48,12 @@ private class FakeNotice : NamazNotice {
 private class FakeContext(var windows: List<DetectionWindow>) : NamazContext {
     var sleepActive = false
     var manualSilenceIsNamaz = true
+    var profile = Profile.MALE
     override suspend fun treatsManualSilenceAsNamaz() = manualSilenceIsNamaz
     override suspend fun classifyInput(at: Instant) = ClassifyInput(at, windows, emptyMap(), sleepActive)
     override suspend fun unmuteFor(kind: NamazKind, dayType: DayType): Duration =
         defaultUnmuteTimes(Profile.MALE).getValue(kind).forDay(dayType)
+    override suspend fun unmatchedButtonLength(): Duration = profile.buttonFallback()
 }
 
 private class FakeLog : ObservationLog {
@@ -179,12 +181,23 @@ class NamazControllerTest {
     }
 
     @Test
-    fun button_without_prayer_match_uses_twenty_minutes() = runTest {
+    fun male_unmatched_button_unmutes_after_20_minutes() = runTest {
         clock.now = at("11:00")
+        context.profile = Profile.MALE
 
         val outcome = controller.startFromButton()
 
         assertEquals(at("11:20") to SessionPrayer.Unmatched, outcome.session.endsAt to outcome.session.prayer)
+    }
+
+    @Test
+    fun female_unmatched_button_unmutes_after_15_minutes() = runTest {
+        clock.now = at("11:00")
+        context.profile = Profile.FEMALE
+
+        val outcome = controller.startFromButton()
+
+        assertEquals(at("11:15") to SessionPrayer.Unmatched, outcome.session.endsAt to outcome.session.prayer)
     }
 
     @Test

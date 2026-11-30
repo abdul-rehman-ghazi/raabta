@@ -22,6 +22,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hotmail.arehmananis.raabta.namaz.Profile
+import com.hotmail.arehmananis.raabta.namaz.buttonFallback
+import com.hotmail.arehmananis.raabta.namaz.needsPrayerLocation
 import com.hotmail.arehmananis.raabta.system.SetupIntents
 import com.hotmail.arehmananis.raabta.system.SetupItem
 import com.hotmail.arehmananis.raabta.system.autostartAdvice
@@ -39,7 +41,7 @@ fun SetupScreen(openNamazTimes: () -> Unit, done: () -> Unit, viewModel: SetupVi
     }
     RaabtaScaffold(title = "Set up Raabta", back = null) {
         ProfileCard(state.profile, viewModel::chooseProfile)
-        MissingPermissions(state.missing, openNamazTimes)
+        MissingPermissions(state, openNamazTimes)
         SectionCard("Keep Raabta running") {
             Text(autostartAdvice(Build.MANUFACTURER))
             val context = LocalContext.current
@@ -50,12 +52,10 @@ fun SetupScreen(openNamazTimes: () -> Unit, done: () -> Unit, viewModel: SetupVi
 }
 
 @Composable
-private fun MissingPermissions(missing: List<SetupItem>, openNamazTimes: () -> Unit) {
-    if (missing.isEmpty()) {
-        SectionCard("Permissions") { Text("Everything is set.") }
-        return
-    }
-    missing.forEach { SetupRow(it, openNamazTimes) }
+private fun MissingPermissions(state: SetupUiState, openNamazTimes: () -> Unit) {
+    if (state.missing.isEmpty()) SectionCard("Permissions") { Text("Everything is set.") }
+    state.missing.forEach { SetupRow(it, state.profile, openNamazTimes) }
+    state.optional.forEach { SetupRow(it, state.profile, openNamazTimes) }
 }
 
 @Composable
@@ -75,12 +75,12 @@ private fun profileLabel(profile: Profile): String = when (profile) {
 }
 
 @Composable
-private fun SetupRow(item: SetupItem, openNamazTimes: () -> Unit) {
+private fun SetupRow(item: SetupItem, profile: Profile, openNamazTimes: () -> Unit) {
     val context = LocalContext.current
     val requestPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     val actions = SetupActions(context, requestPermissions, openNamazTimes)
-    SectionCard(title(item)) {
-        Explanation(item)
+    SectionCard(title(item, profile)) {
+        Explanation(item, profile)
         FilledTonalButton(onClick = { actions.run(item) }) { Text(if (item == SetupItem.LOCATION) "Set location" else "Allow") }
     }
 }
@@ -103,7 +103,7 @@ private class SetupActions(
     }
 }
 
-private fun title(item: SetupItem): String = when (item) {
+private fun title(item: SetupItem, profile: Profile): String = when (item) {
     SetupItem.NOTIFICATION_ACCESS -> "Notification access (WhatsApp calls)"
     SetupItem.DND_ACCESS -> "Do Not Disturb access (to unmute after namaz)"
     SetupItem.PHONE_AND_CALL_LOG -> "Phone and call log (who is calling)"
@@ -111,15 +111,21 @@ private fun title(item: SetupItem): String = when (item) {
     SetupItem.NOTIFICATIONS -> "Notifications"
     SetupItem.EXACT_ALARMS -> "Alarms and reminders (unmute on time)"
     SetupItem.BATTERY -> "Unrestricted battery"
-    SetupItem.LOCATION -> "Prayer location"
+    SetupItem.LOCATION -> if (profile.needsPrayerLocation()) "Prayer location" else "Prayer location (optional)"
 }
 
 @Composable
-private fun Explanation(item: SetupItem) = when (item) {
+private fun Explanation(item: SetupItem, profile: Profile) = when (item) {
     SetupItem.NOTIFICATION_ACCESS ->
         Hint("If the switch is greyed out: App info → ⋮ → Allow restricted settings, then come back.")
-    SetupItem.LOCATION -> Hint("Until it's set, only the Namaz button works. You can set it later.")
+    SetupItem.LOCATION -> Hint(locationHint(profile))
     else -> Unit
+}
+
+private fun locationHint(profile: Profile): String {
+    if (profile.needsPrayerLocation()) return "Until it's set, only the Namaz button works. You can set it later."
+    val fallbackMinutes = profile.buttonFallback().inWholeMinutes
+    return "Without it, the Namaz button silences for $fallbackMinutes minutes. You can set it later."
 }
 
 @Composable

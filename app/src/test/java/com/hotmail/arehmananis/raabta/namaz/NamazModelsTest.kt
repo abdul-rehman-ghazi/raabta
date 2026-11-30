@@ -60,4 +60,19 @@ class NamazModelsTest {
     fun male_profile_recognises_namaz_from_silence() {
         assertTrue(Profile.MALE.recognisesNamazFromSilence())
     }
+
+    @Test
+    fun only_male_needs_prayer_location() {
+        assertEquals(listOf(Profile.MALE), Profile.entries.filter { it.needsPrayerLocation() })
+    }
+
+    @Test
+    fun male_button_fallback_is_20_minutes() {
+        assertEquals(20.minutes, Profile.MALE.buttonFallback())
+    }
+
+    @Test
+    fun female_button_fallback_is_15_minutes() {
+        assertEquals(15.minutes, Profile.FEMALE.buttonFallback())
+    }
 }

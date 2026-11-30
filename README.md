@@ -43,7 +43,7 @@ You don't need the **Namaz now** button. Silencing the phone by hand during jama
 
 **What doesn't count:**
 - **The phone was already silent.** Nothing changed, so there's nothing to record.
-- **No prayer location is set.** There are no prayer times to match against, so only the button works.
+- **No prayer location is set (Male).** There are no prayer times to match against, so only the button works, for 20 minutes. The Female profile doesn't need a location: the button works without one and silences for 15 minutes.
 - **A silence inside your sleep hours.** It can only match Fajr, so going to bed never teaches Raabta a fake Isha.
 - **You tapped "Keep silent"** on the namaz notification. That silence is marked *not namaz* and left out.
 - **Odd ones out.** An outlier, like the day you prayed late, is ignored as long as most of your silences cluster together. Observations older than 28 days are deleted, so the slot follows your mosque when its jamaat time changes.
