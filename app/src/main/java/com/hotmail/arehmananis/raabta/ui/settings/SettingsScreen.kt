@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.hotmail.arehmananis.raabta.namaz.Profile
 import com.hotmail.arehmananis.raabta.namaz.defaultUnmuteTimes
+import com.hotmail.arehmananis.raabta.reminder.SilentReminder
 import com.hotmail.arehmananis.raabta.ring.RingPlayer
 import com.hotmail.arehmananis.raabta.storage.AppSettings
 import com.hotmail.arehmananis.raabta.storage.ReminderDelay
@@ -47,11 +48,17 @@ private const val TEST_RING_MILLIS = 5_000L
 class SettingsViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val player: RingPlayer,
+    private val reminder: SilentReminder,
 ) : ViewModel() {
 
     val state = settings.flow.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     fun update(change: (AppSettings) -> AppSettings) = viewModelScope.launch { settings.update(change) }
+
+    fun chooseReminderDelay(delay: ReminderDelay) = viewModelScope.launch {
+        settings.update { it.copy(reminderDelay = delay) }
+        reminder.rearm()
+    }
 
     fun switchProfile(profile: Profile) = update { it.copy(profile = profile, unmuteTimes = defaultUnmuteTimes(profile)) }
 
@@ -77,7 +84,7 @@ fun SettingsScreen(back: () -> Unit, viewModel: SettingsViewModel = hiltViewMode
                 steps = 13,
             )
         }
-        ReminderSection(settings.reminderDelay) { delay -> viewModel.update { it.copy(reminderDelay = delay) } }
+        ReminderSection(settings.reminderDelay, viewModel::chooseReminderDelay)
         RingtoneSection(settings.ringtone, viewModel::testRing) { choice -> viewModel.update { it.copy(ringtone = choice) } }
     }
 }

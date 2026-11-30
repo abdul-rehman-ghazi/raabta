@@ -8,7 +8,6 @@ import com.hotmail.arehmananis.raabta.R
 import com.hotmail.arehmananis.raabta.namaz.ExpectedChange
 import com.hotmail.arehmananis.raabta.sound.RingerControl
 import com.hotmail.arehmananis.raabta.sound.RingerMode
-import com.hotmail.arehmananis.raabta.storage.ReminderDelay
 import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
 import com.hotmail.arehmananis.raabta.system.Channels
@@ -44,21 +43,23 @@ class SilentReminder @Inject constructor(
     }
 
     suspend fun onAlarm() {
-        val state = stores.runtime.current().reminder as? ReminderState.Silent ?: return
-        val delay = stores.settings.current().reminderDelay as? ReminderDelay.After ?: return
-        val now = LocalDateTime.now(devices.clock)
-        val due = dueFor(state, delay.delay)
-        if (!SilentReminderPolicy.shouldRemind(state, now, due)) return rearm()
-        post(delay.delay)
-        stores.runtime.update { it.copy(reminder = state.copy(reminded = true)) }
+        val runtime = stores.runtime.current()
+        val alarm = alarmFor(runtime.reminder)
+        if (alarm !is ReminderAlarm.At) return
+        val check = AlarmCheck(devices.ringer.currentMode(), runtime.namaz, LocalDateTime.now(devices.clock), alarm.due)
+        when (SilentReminderPolicy.verdict(check)) {
+            AlarmVerdict.Remind -> remind(alarm.delay)
+            AlarmVerdict.NotYet -> rearm()
+            AlarmVerdict.SilenceOver -> endPeriod()
+        }
     }
 
+    /** Also called after the reminder delay or sleep schedule changes, so a pending reminder follows the new settings. */
     suspend fun rearm() {
-        val state = stores.runtime.current().reminder as? ReminderState.Silent ?: return
-        if (state.reminded) return
-        val delay = stores.settings.current().reminderDelay as? ReminderDelay.After ?: return
-        val due = dueFor(state, delay.delay).atZone(devices.clock.zone).toInstant()
-        devices.alarms.setAt(due, alarmOperation())
+        when (val alarm = alarmFor(stores.runtime.current().reminder)) {
+            is ReminderAlarm.At -> devices.alarms.setAt(alarm.due.atZone(devices.clock.zone).toInstant(), alarmOperation())
+            ReminderAlarm.None -> devices.alarms.cancel(alarmOperation())
+        }
     }
 
     suspend fun turnSoundOn() {
@@ -69,10 +70,19 @@ class SilentReminder @Inject constructor(
 
     fun dismiss() = cancelNotification(context, NotificationIds.REMINDER)
 
-    private suspend fun dueFor(state: ReminderState.Silent, delay: Duration): LocalDateTime {
-        val startedAt = LocalDateTime.ofInstant(state.startedAt, devices.clock.zone)
-        return SilentReminderPolicy.dueAt(startedAt, stores.settings.current().sleep, delay)
+    private suspend fun alarmFor(state: ReminderState): ReminderAlarm {
+        val settings = stores.settings.current()
+        return SilentReminderPolicy.alarmFor(state, ReminderTiming(settings.reminderDelay, settings.sleep), devices.clock.zone)
     }
+
+    private suspend fun remind(delay: Duration) {
+        post(delay)
+        stores.runtime.update { it.copy(reminder = markReminded(it.reminder)) }
+    }
+
+    // The period may have ended while the notification was being posted; an ended period stays ended.
+    private fun markReminded(state: ReminderState): ReminderState =
+        if (state is ReminderState.Silent) state.copy(reminded = true) else state
 
     private fun post(delay: Duration) {
         val notification = NotificationCompat.Builder(context, Channels.REMINDER)

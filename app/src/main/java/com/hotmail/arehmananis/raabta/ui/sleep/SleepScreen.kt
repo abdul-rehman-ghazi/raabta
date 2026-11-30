@@ -22,6 +22,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.hotmail.arehmananis.raabta.reminder.SilentReminder
 import com.hotmail.arehmananis.raabta.sound.SleepSchedule
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
@@ -39,12 +40,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class SleepViewModel @Inject constructor(private val settings: SettingsRepository) : ViewModel() {
+class SleepViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val reminder: SilentReminder,
+) : ViewModel() {
 
     val sleep = settings.flow.map { it.sleep }.stateIn(viewModelScope, SharingStarted.Eagerly, SleepSchedule())
 
     fun update(change: (SleepSchedule) -> SleepSchedule) = viewModelScope.launch {
         settings.update { it.copy(sleep = change(it.sleep)) }
+        reminder.rearm()
     }
 }
 
