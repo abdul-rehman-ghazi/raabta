@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // No installed extension can debug an Android app, so F5 reuses the
+      // "Run app on device" task; node-terminal is built into VS Code and
+      // only serves as a launcher here.
+      "name": "Run app on device",
+      "type": "node-terminal",
+      "request": "launch",
+      "preLaunchTask": "Run app on device",
+      "command": "echo 'Raabta installed and opened on every connected device.'"
+    }
+  ]
+}
