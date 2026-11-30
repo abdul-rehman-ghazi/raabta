@@ -52,7 +52,7 @@ private class FakeContext(var windows: List<DetectionWindow>) : NamazContext {
     override suspend fun treatsManualSilenceAsNamaz() = manualSilenceIsNamaz
     override suspend fun classifyInput(at: Instant) = ClassifyInput(at, windows, emptyMap(), sleepActive)
     override suspend fun unmuteFor(kind: NamazKind, dayType: DayType): Duration =
-        defaultUnmuteTimes(Profile.MALE).getValue(kind).forDay(dayType)
+        defaultUnmuteTimes(profile).getValue(kind).forDay(dayType)
     override suspend fun unmatchedButtonLength(): Duration = profile.buttonFallback()
 }
 

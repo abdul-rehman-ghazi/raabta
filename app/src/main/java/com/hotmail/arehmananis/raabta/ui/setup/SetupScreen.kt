@@ -41,7 +41,7 @@ fun SetupScreen(openNamazTimes: () -> Unit, done: () -> Unit, viewModel: SetupVi
     }
     RaabtaScaffold(title = "Set up Raabta", back = null) {
         ProfileCard(state.profile, viewModel::chooseProfile)
-        MissingPermissions(state, openNamazTimes)
+        SetupChecklist(state, openNamazTimes)
         SectionCard("Keep Raabta running") {
             Text(autostartAdvice(Build.MANUFACTURER))
             val context = LocalContext.current
@@ -52,11 +52,14 @@ fun SetupScreen(openNamazTimes: () -> Unit, done: () -> Unit, viewModel: SetupVi
 }
 
 @Composable
-private fun MissingPermissions(state: SetupUiState, openNamazTimes: () -> Unit) {
-    if (state.missing.isEmpty()) SectionCard("Permissions") { Text("Everything is set.") }
+private fun SetupChecklist(state: SetupUiState, openNamazTimes: () -> Unit) {
+    if (state.missing.isEmpty()) SectionCard("Permissions") { Text(allSetMessage(state.optional)) }
     state.missing.forEach { SetupRow(it, state.profile, openNamazTimes) }
     state.optional.forEach { SetupRow(it, state.profile, openNamazTimes) }
 }
+
+internal fun allSetMessage(optional: List<SetupItem>): String =
+    if (optional.isEmpty()) "Everything is set." else "All required items are set."
 
 @Composable
 private fun ProfileCard(selected: Profile, choose: (Profile) -> Unit) {

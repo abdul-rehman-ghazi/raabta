@@ -192,7 +192,7 @@ class HomeViewModel @Inject constructor(
 }
 
 /** Female works without a location (the button falls back), so only Male is warned. */
-fun warnsAboutMissingLocation(settings: AppSettings): Boolean =
+internal fun warnsAboutMissingLocation(settings: AppSettings): Boolean =
     settings.profile.needsPrayerLocation() && settings.prayer.location == LocationSetting.NotSet
 
 class HomeStores @Inject constructor(val settings: SettingsRepository, val runtime: RuntimeRepository)
