@@ -1,0 +1,67 @@
+package com.hotmail.arehmananis.raabta.widget
+
+import com.hotmail.arehmananis.raabta.namaz.DayType
+import com.hotmail.arehmananis.raabta.namaz.NamazKind
+import com.hotmail.arehmananis.raabta.namaz.NamazNoticeText
+import com.hotmail.arehmananis.raabta.namaz.NamazSession
+import com.hotmail.arehmananis.raabta.namaz.NamazStatus
+import com.hotmail.arehmananis.raabta.namaz.ObservationRef
+import com.hotmail.arehmananis.raabta.namaz.SessionPrayer
+import com.hotmail.arehmananis.raabta.namaz.at
+import com.hotmail.arehmananis.raabta.sound.RingerMode
+import com.hotmail.arehmananis.raabta.storage.RuntimeState
+import java.time.ZoneOffset
+import kotlin.test.assertEquals
+import org.junit.Test
+
+class WidgetContentTest {
+
+    private val zone = ZoneOffset.UTC
+
+    private val asrSession =
+        NamazSession(SessionPrayer.Known(NamazKind.ASR, DayType.WEEKDAY), RingerMode.NORMAL, at("16:25"), ObservationRef.NotRecorded)
+
+    private fun idleAt(ringer: RingerMode) = RuntimeState(namaz = NamazStatus.Inactive, lastKnownRinger = ringer)
+
+    private val running = RuntimeState(namaz = NamazStatus.Active(asrSession))
+
+    @Test
+    fun idle_with_sound_on_offers_namaz_now() {
+        val content = widgetContent(idleAt(RingerMode.NORMAL), zone)
+
+        assertEquals(WidgetContent("Sound on", WidgetAction.START_NAMAZ), content)
+    }
+
+    @Test
+    fun idle_on_vibrate_says_ring_through_on() {
+        val content = widgetContent(idleAt(RingerMode.VIBRATE), zone)
+
+        assertEquals("Vibrate · ring-through on", content.status)
+    }
+
+    @Test
+    fun idle_on_silent_says_ring_through_on() {
+        val content = widgetContent(idleAt(RingerMode.SILENT), zone)
+
+        assertEquals("Silent · ring-through on", content.status)
+    }
+
+    @Test
+    fun running_namaz_shows_notice_title() {
+        val content = widgetContent(running, zone)
+
+        assertEquals(NamazNoticeText.title(asrSession, zone), content.status)
+    }
+
+    @Test
+    fun running_namaz_offers_end() {
+        val content = widgetContent(running, zone)
+
+        assertEquals(WidgetAction.END_NAMAZ, content.action)
+    }
+
+    @Test
+    fun end_action_is_labelled_end_namaz_now() {
+        assertEquals("End namaz now", WidgetAction.END_NAMAZ.label())
+    }
+}
