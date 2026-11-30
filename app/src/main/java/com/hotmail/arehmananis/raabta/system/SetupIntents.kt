@@ -8,10 +8,37 @@ import android.os.Build
 import android.provider.Settings
 import com.hotmail.arehmananis.raabta.calls.CallWatchService
 
-/** Settings screens for the items the user has to switch on by hand. */
+/**
+ * Settings screens for the items the user has to switch on by hand. Each function returns the screens to try in
+ * order, ending with the app's details page, which every phone has. Pass the list to [openFirstAvailable].
+ */
 object SetupIntents {
 
-    fun notificationAccess(context: Context): Intent {
+    fun notificationAccess(context: Context): List<Intent> = listOf(notificationAccessScreen(context), appDetails(context))
+
+    fun dndAccess(context: Context): List<Intent> =
+        listOf(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS), appDetails(context))
+
+    fun exactAlarms(context: Context): List<Intent> {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return listOf(appDetails(context))
+        return listOf(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri(context)), appDetails(context))
+    }
+
+    fun battery(context: Context): List<Intent> =
+        listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context)), appDetails(context))
+
+    fun appDetails(context: Context): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))
+
+    /**
+     * Xiaomi hides Autostart in its Security app, and HyperOS moved it, so try the old screen, then the Security app's
+     * page for Raabta; other makers go straight to the app's details page.
+     */
+    fun autostart(context: Context, manufacturer: String = Build.MANUFACTURER): List<Intent> {
+        if (!isXiaomi(manufacturer)) return listOf(appDetails(context))
+        return listOf(miuiAutostart(), hyperOsAppPage(context), appDetails(context))
+    }
+
+    private fun notificationAccessScreen(context: Context): Intent {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
         return Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
             .putExtra(
@@ -20,27 +47,21 @@ object SetupIntents {
             )
     }
 
-    fun dndAccess(): Intent = Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+    private fun isXiaomi(manufacturer: String): Boolean = manufacturer.lowercase() in XIAOMI_BRANDS
 
-    fun exactAlarms(context: Context): Intent {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return appDetails(context)
-        return Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, packageUri(context))
-    }
+    private fun miuiAutostart(): Intent = Intent().setComponent(
+        ComponentName(SECURITY_CENTER, "com.miui.permcenter.autostart.AutoStartManagementActivity"),
+    )
 
-    fun battery(context: Context): Intent =
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context))
-
-    fun appDetails(context: Context): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))
-
-    /** Xiaomi hides Autostart in its Security app; other makers fall back to the app's details page. */
-    fun autostart(context: Context): Intent {
-        if (Build.MANUFACTURER.lowercase() != "xiaomi") return appDetails(context)
-        return Intent().setComponent(
-            ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"),
-        )
-    }
+    private fun hyperOsAppPage(context: Context): Intent = Intent()
+        .setComponent(ComponentName(SECURITY_CENTER, "com.miui.appmanager.ApplicationsDetailsActivity"))
+        .putExtra("package_name", context.packageName)
+        .putExtra("package_label", "Raabta")
 
     private fun packageUri(context: Context): Uri = Uri.parse("package:${context.packageName}")
+
+    private const val SECURITY_CENTER = "com.miui.securitycenter"
+    private val XIAOMI_BRANDS = setOf("xiaomi", "redmi", "poco")
 }
 
 /** Maker-specific steps that keep Android from killing call watching in the background. */

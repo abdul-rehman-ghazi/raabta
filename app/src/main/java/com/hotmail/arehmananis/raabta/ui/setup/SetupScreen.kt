@@ -2,7 +2,6 @@ package com.hotmail.arehmananis.raabta.ui.setup
 
 import android.Manifest
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +26,7 @@ import com.hotmail.arehmananis.raabta.namaz.needsPrayerLocation
 import com.hotmail.arehmananis.raabta.system.SetupIntents
 import com.hotmail.arehmananis.raabta.system.SetupItem
 import com.hotmail.arehmananis.raabta.system.autostartAdvice
+import com.hotmail.arehmananis.raabta.system.openFirstAvailable
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
 import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
@@ -45,7 +45,7 @@ fun SetupScreen(openNamazTimes: () -> Unit, done: () -> Unit, viewModel: SetupVi
         SectionCard("Keep Raabta running") {
             Text(autostartAdvice(Build.MANUFACTURER))
             val context = LocalContext.current
-            FilledTonalButton(onClick = { context.launch(SetupIntents.autostart(context)) }) { Text("Open settings") }
+            FilledTonalButton(onClick = { context.openFirstAvailable(SetupIntents.autostart(context)) }) { Text("Open settings") }
         }
         Button(onClick = { viewModel.finish(done) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Done") }
     }
@@ -94,14 +94,14 @@ private class SetupActions(
     private val openNamazTimes: () -> Unit,
 ) {
     fun run(item: SetupItem) = when (item) {
-        SetupItem.NOTIFICATION_ACCESS -> context.launch(SetupIntents.notificationAccess(context))
-        SetupItem.DND_ACCESS -> context.launch(SetupIntents.dndAccess())
+        SetupItem.NOTIFICATION_ACCESS -> context.openFirstAvailable(SetupIntents.notificationAccess(context))
+        SetupItem.DND_ACCESS -> context.openFirstAvailable(SetupIntents.dndAccess(context))
         SetupItem.PHONE_AND_CALL_LOG ->
             requestPermissions.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG))
         SetupItem.CONTACTS -> requestPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
         SetupItem.NOTIFICATIONS -> requestPermissions.launch(notificationPermission())
-        SetupItem.EXACT_ALARMS -> context.launch(SetupIntents.exactAlarms(context))
-        SetupItem.BATTERY -> context.launch(SetupIntents.battery(context))
+        SetupItem.EXACT_ALARMS -> context.openFirstAvailable(SetupIntents.exactAlarms(context))
+        SetupItem.BATTERY -> context.openFirstAvailable(SetupIntents.battery(context))
         SetupItem.LOCATION -> openNamazTimes()
     }
 }
@@ -136,5 +136,3 @@ private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bod
 
 private fun notificationPermission(): Array<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()
-
-private fun Context.launch(intent: Intent) = startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
