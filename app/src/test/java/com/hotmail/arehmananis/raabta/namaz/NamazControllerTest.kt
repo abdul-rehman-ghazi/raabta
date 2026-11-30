@@ -47,6 +47,8 @@ private class FakeNotice : NamazNotice {
 
 private class FakeContext(var windows: List<DetectionWindow>) : NamazContext {
     var sleepActive = false
+    var manualSilenceIsNamaz = true
+    override suspend fun treatsManualSilenceAsNamaz() = manualSilenceIsNamaz
     override suspend fun classifyInput(at: Instant) = ClassifyInput(at, windows, emptyMap(), sleepActive)
     override suspend fun unmuteFor(kind: NamazKind, dayType: DayType): Duration =
         defaultUnmuteTimes(Profile.MALE).getValue(kind).forDay(dayType)
@@ -105,6 +107,29 @@ class NamazControllerTest {
         clock.now = at("11:00")
 
         assertEquals(QuietOutcome.Ordinary, controller.onUserQuieted(from = RingerMode.NORMAL))
+    }
+
+    @Test
+    fun female_quiet_near_prayer_is_ordinary() = runTest {
+        context.manualSilenceIsNamaz = false
+
+        assertEquals(QuietOutcome.Ordinary, controller.onUserQuieted(from = RingerMode.NORMAL))
+    }
+
+    @Test
+    fun female_quiet_records_no_observation() = runTest {
+        context.manualSilenceIsNamaz = false
+
+        controller.onUserQuieted(from = RingerMode.NORMAL)
+
+        assertTrue(log.recorded.isEmpty())
+    }
+
+    @Test
+    fun female_button_still_starts_session() = runTest {
+        context.manualSilenceIsNamaz = false
+
+        assertIs<QuietOutcome.NamazStarted>(controller.startFromButton())
     }
 
     @Test

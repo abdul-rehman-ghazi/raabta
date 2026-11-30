@@ -2,6 +2,7 @@ package com.hotmail.arehmananis.raabta.namaz
 
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import org.junit.Test
 
@@ -48,5 +49,15 @@ class NamazModelsTest {
         val indices = slots.map(SlotKey::index).sorted()
 
         assertEquals(slots.indices.toList(), indices)
+    }
+
+    @Test
+    fun female_profile_holds_no_calls() {
+        assertFalse(Profile.FEMALE.holdsCallsForLearnedSlots())
+    }
+
+    @Test
+    fun male_profile_holds_calls() {
+        assertTrue(Profile.MALE.holdsCallsForLearnedSlots())
     }
 }

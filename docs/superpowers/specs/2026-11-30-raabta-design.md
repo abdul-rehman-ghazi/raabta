@@ -155,7 +155,7 @@ Chosen during setup and changeable in settings. My reading of the owner's "for f
 | | Male | Female |
 |---|---|---|
 | Where | Mosque, in jamaat | Home, no jamaat |
-| Wide detection window for each prayer | 15 min before to 90 min after the calculated start (capped at the next prayer's start) | From the calculated start to 60 min after it (capped at the next prayer's start; Fajr capped at sunrise). My call: a window covering the whole prayer period would treat almost every daytime silence as namaz |
+| Wide detection window for each prayer | 15 min before to 90 min after the calculated start (capped at the next prayer's start) | None: a manual silence is never namaz (owner, 2026-11-30). The Namaz button and tile still work. |
 | Friday Dhuhr | Jumu'ah, with its own X | Normal Dhuhr |
 | Default X (minutes) | Fajr 20, Dhuhr 25, Asr 20, Maghrib 15, Isha 25, Jumu'ah 50 | 15 for every prayer |
 
@@ -164,6 +164,8 @@ Every X can be changed per prayer, with separate weekday and weekend values (bot
 ### 8.5 Namaz auto-unmute
 
 **Trigger:** the ringer becomes quieter **by the user's hand**: Normal to Vibrate or Silent, or Vibrate to Silent. The Namaz button and Quick Settings tile are a shortcut that sets Silent and triggers the same flow.
+
+With the Female profile, a manual silence is always ordinary (8.7).
 
 **Classify** the silence at time *t* on day type *D* (weekday or weekend; weekend days are a setting, default Saturday and Sunday):
 

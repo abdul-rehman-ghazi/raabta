@@ -43,6 +43,8 @@ class SettingsNamazContext @Inject constructor(
 
     private val unknownPrayerFallback = 20.minutes
 
+    override suspend fun treatsManualSilenceAsNamaz(): Boolean = settings.current().profile == Profile.MALE
+
     override suspend fun classifyInput(at: Instant): ClassifyInput {
         val current = settings.current()
         val today = LocalDate.now(clock)
@@ -86,6 +88,7 @@ class HoldingNamazActivity @Inject constructor(
     override suspend fun isActiveAt(now: Instant): Boolean {
         if (store.status() is NamazStatus.Active) return true
         val current = settings.current()
+        if (!current.profile.holdsCallsForLearnedSlots()) return false
         val today = LocalDate.ofInstant(now, clock.zone)
         val input = HoldInput(schedule.learnedSlots(today), current.unmuteTimes)
         return NamazHold.activeAt(now, schedule.occurrencesAround(today, current), input) is Hold.Holding

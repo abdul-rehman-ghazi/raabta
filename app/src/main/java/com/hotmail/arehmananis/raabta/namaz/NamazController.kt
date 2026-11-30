@@ -38,6 +38,8 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
     suspend fun onUserQuieted(from: RingerMode): QuietOutcome = lock.withLock {
         val current = ports.store.status()
         if (current is NamazStatus.Active) return@withLock QuietOutcome.NamazStarted(current.session)
+        // Female profile: the owner decided a manual silence is never namaz, so nothing is recorded or learned.
+        if (!ports.context.treatsManualSilenceAsNamaz()) return@withLock QuietOutcome.Ordinary
         val now = clock.instant()
         val input = ports.context.classifyInput(now)
         val observation = record(input)
