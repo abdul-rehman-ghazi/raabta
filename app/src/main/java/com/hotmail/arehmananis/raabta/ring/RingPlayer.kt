@@ -1,0 +1,131 @@
+package com.hotmail.arehmananis.raabta.ring
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.util.Log
+import com.hotmail.arehmananis.raabta.di.ApplicationScope
+import com.hotmail.arehmananis.raabta.storage.RingtoneChoice
+import com.hotmail.arehmananis.raabta.storage.SettingsRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+private const val TAG = "RingPlayer"
+private const val RING_CAP_MILLIS = 60_000L
+private val VIBRATION_PATTERN = longArrayOf(0, 800, 800)
+
+/**
+ * Plays ring-through on the alarm stream: it sounds while the ringer is silent, and Android 17 exempts
+ * USAGE_ALARM audio from background-audio hardening when the app holds the exact-alarm permission.
+ */
+@Singleton
+class RingPlayer @Inject constructor(
+    @ApplicationContext private val context: Context,
+    settings: SettingsRepository,
+    @ApplicationScope scope: CoroutineScope,
+) : Ringer {
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val audioManager = context.getSystemService(AudioManager::class.java)
+    private val alarmAttributes = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_ALARM)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+        .build()
+
+    @Volatile private var ringtone: RingtoneChoice = RingtoneChoice.SystemDefault
+    private var player: MediaPlayer? = null
+    private var volumeBeforeRing = 0
+    private var playing = false
+    private val capTimeout = Runnable { stopOnMain() }
+
+    init {
+        scope.launch { settings.flow.collect { ringtone = it.ringtone } }
+    }
+
+    override fun start() {
+        mainHandler.post { startOnMain() }
+    }
+
+    override fun stop() {
+        mainHandler.post { stopOnMain() }
+    }
+
+    private fun startOnMain() {
+        if (playing) return
+        playing = true
+        raiseAlarmVolume()
+        player = startPlayer()
+        startVibration()
+        mainHandler.postDelayed(capTimeout, RING_CAP_MILLIS)
+    }
+
+    private fun stopOnMain() {
+        if (!playing) return
+        playing = false
+        mainHandler.removeCallbacks(capTimeout)
+        player?.release()
+        player = null
+        vibrator().cancel()
+        audioManager.setStreamVolume(AudioManager.STREAM_ALARM, volumeBeforeRing, 0)
+    }
+
+    private fun raiseAlarmVolume() {
+        volumeBeforeRing = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+        val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+        audioManager.setStreamVolume(AudioManager.STREAM_ALARM, ringVolume(volumeBeforeRing, max), 0)
+    }
+
+    // A missing or unreadable ringtone must not stop the ring entirely; vibration still runs.
+    private fun startPlayer(): MediaPlayer? =
+        try {
+            MediaPlayer().apply {
+                setAudioAttributes(alarmAttributes)
+                setDataSource(context, ringtoneUri())
+                isLooping = true
+                prepare()
+                start()
+            }
+        } catch (error: IOException) {
+            Log.w(TAG, "Ringtone could not play", error)
+            null
+        }
+
+    private fun ringtoneUri(): Uri = when (val choice = ringtone) {
+        is RingtoneChoice.Picked -> Uri.parse(choice.uri)
+        RingtoneChoice.SystemDefault ->
+            RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+    }
+
+    private fun startVibration() {
+        val effect = VibrationEffect.createWaveform(VIBRATION_PATTERN, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator().vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_ALARM))
+            return
+        }
+        @Suppress("DEPRECATION")
+        vibrator().vibrate(effect, alarmAttributes)
+    }
+
+    private fun vibrator(): Vibrator {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            return context.getSystemService(VibratorManager::class.java).defaultVibrator
+        }
+        @Suppress("DEPRECATION")
+        return context.getSystemService(Vibrator::class.java)
+    }
+}
