@@ -11,7 +11,10 @@ import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import java.time.Clock
 
-/** Glance creates its classes itself, so Hilt is reached through this entry point instead of field injection. */
+/**
+ * Glance creates its classes itself, so Hilt is reached through this entry point instead of field injection.
+ * WidgetRefresher uses it too, which keeps its constructor within three parameters.
+ */
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface WidgetEntryPoint {

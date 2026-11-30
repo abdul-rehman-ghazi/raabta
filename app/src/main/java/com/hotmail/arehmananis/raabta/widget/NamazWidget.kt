@@ -13,6 +13,8 @@ import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.action.Action
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -40,12 +42,12 @@ class NamazWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entryPoint = widgetEntryPoint(context)
-        val zone = entryPoint.clock().zone
-        val initialContent = widgetContent(entryPoint.runtime().current(), zone)
+        val clock = entryPoint.clock()
+        val initialContent = widgetContent(entryPoint.runtime().current(), clock.zone)
         provideContent {
             // Glance keeps one composition alive per widget and does not re-run provideGlance on updateAll, so the
             // content has to be observed here or a live widget would keep showing its first state.
-            val content by remember { entryPoint.runtime().widgetContentFlow(zone) }.collectAsState(initialContent)
+            val content by remember { entryPoint.runtime().widgetContentFlow(clock) }.collectAsState(initialContent)
             GlanceTheme(colors = RaabtaWidgetColors) { WidgetBody(content) }
         }
     }
@@ -90,6 +92,9 @@ private fun actionButtonColors(content: WidgetContent): ActionButtonColors =
         ActionButtonColors(GlanceTheme.colors.primary, GlanceTheme.colors.onPrimary)
     }
 
+private fun shownActionCallback(content: WidgetContent): Action =
+    actionRunCallback<ToggleNamazAction>(actionParametersOf(ToggleNamazAction.ShownActionKey to content.action.name))
+
 // Glance's Button has no icon slot, so the button is a clickable Row holding the icon and the label.
 @Composable
 private fun ActionButton(content: WidgetContent) {
@@ -101,7 +106,7 @@ private fun ActionButton(content: WidgetContent) {
             // 14dp plus the 20dp label line reaches the 48dp minimum touch target.
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .semantics { contentDescription = content.action.label() }
-            .clickable(actionRunCallback<ToggleNamazAction>()),
+            .clickable(shownActionCallback(content)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Image(

@@ -21,7 +21,7 @@ class WidgetRefresher @Inject constructor(
     fun start() {
         val entryPoint = widgetEntryPoint(context)
         scope.launch {
-            entryPoint.runtime().widgetContentFlow(entryPoint.clock().zone).collect { refreshWidgets() }
+            entryPoint.runtime().widgetContentFlow(entryPoint.clock()).collect { refreshWidgets() }
         }
     }
 

@@ -64,4 +64,37 @@ class WidgetContentTest {
     fun end_action_is_labelled_end_namaz_now() {
         assertEquals("End namaz now", WidgetAction.END_NAMAZ.label())
     }
+
+    @Test
+    fun start_action_is_labelled_namaz_now() {
+        assertEquals("Namaz now", WidgetAction.START_NAMAZ.label())
+    }
+
+    @Test
+    fun tap_on_shown_start_starts_even_when_namaz_is_already_active() {
+        val action = actionToRun(WidgetAction.START_NAMAZ.name, NamazStatus.Active(asrSession))
+
+        assertEquals(WidgetAction.START_NAMAZ, action)
+    }
+
+    @Test
+    fun tap_on_shown_end_ends_even_when_namaz_is_already_inactive() {
+        val action = actionToRun(WidgetAction.END_NAMAZ.name, NamazStatus.Inactive)
+
+        assertEquals(WidgetAction.END_NAMAZ, action)
+    }
+
+    @Test
+    fun tap_without_a_shown_action_ends_an_active_namaz() {
+        val action = actionToRun(null, NamazStatus.Active(asrSession))
+
+        assertEquals(WidgetAction.END_NAMAZ, action)
+    }
+
+    @Test
+    fun tap_without_a_shown_action_starts_when_inactive() {
+        val action = actionToRun(null, NamazStatus.Inactive)
+
+        assertEquals(WidgetAction.START_NAMAZ, action)
+    }
 }
