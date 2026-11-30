@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,8 +64,8 @@ fun SleepScreen(back: () -> Unit, viewModel: SleepViewModel = hiltViewModel()) {
         Text("Silence during these hours is normal. Raabta never changes the ringer for sleep.")
         SectionCard("Hours") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimeButton("Start ${sleep.start}", sleep.start, Modifier.weight(1f)) { time -> viewModel.update { it.copy(start = time) } }
-                TimeButton("End ${sleep.end}", sleep.end, Modifier.weight(1f)) { time -> viewModel.update { it.copy(end = time) } }
+                TimeButton("Start ${sleep.start}", sleep.start) { time -> viewModel.update { it.copy(start = time) } }
+                TimeButton("End ${sleep.end}", sleep.end) { time -> viewModel.update { it.copy(end = time) } }
             }
         }
         SectionCard("Nights (the evening it starts)") {
@@ -89,9 +90,9 @@ private fun toggle(days: Set<DayOfWeek>, day: DayOfWeek): Set<DayOfWeek> = if (d
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeButton(label: String, initial: LocalTime, modifier: Modifier, onPicked: (LocalTime) -> Unit) {
+private fun RowScope.TimeButton(label: String, initial: LocalTime, onPicked: (LocalTime) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    FilledTonalButton(onClick = { open = true }, modifier = modifier) { Text(label) }
+    FilledTonalButton(onClick = { open = true }, modifier = Modifier.weight(1f)) { Text(label) }
     if (!open) return
     val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
     AlertDialog(

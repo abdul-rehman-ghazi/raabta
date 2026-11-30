@@ -43,6 +43,7 @@ import com.hotmail.arehmananis.raabta.storage.ReminderDelay
 import com.hotmail.arehmananis.raabta.storage.RingtoneChoice
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
+import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -108,7 +109,7 @@ private fun RepeatWindowSection(saved: Duration, save: (Duration) -> Unit) {
 private fun ProfileSection(profile: Profile, switchTo: (Profile) -> Unit) {
     var pending by remember { mutableStateOf<Profile?>(null) }
     SectionCard("Profile") {
-        ChoiceGroup(Profile.entries, profile, ::profileLabel) { pending = it }
+        ChoiceGroup(Choices(Profile.entries, profile, ::profileLabel)) { pending = it }
     }
     val target = pending ?: return
     AlertDialog(
@@ -129,7 +130,7 @@ private fun profileLabel(profile: Profile) = when (profile) {
 private fun ReminderSection(current: ReminderDelay, choose: (ReminderDelay) -> Unit) {
     val options = listOf(ReminderDelay.Off) + listOf(30, 60, 120).map { ReminderDelay.After(it.minutes) }
     SectionCard("Remind me when silent for") {
-        ChoiceGroup(options, current, ::reminderLabel, choose)
+        ChoiceGroup(Choices(options, current, ::reminderLabel), choose)
     }
 }
 

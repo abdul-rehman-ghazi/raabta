@@ -4,10 +4,11 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import com.hotmail.arehmananis.raabta.system.SetupIntents
 import com.hotmail.arehmananis.raabta.system.SetupItem
 import com.hotmail.arehmananis.raabta.system.autostartAdvice
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
+import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
 
@@ -43,7 +45,7 @@ fun SetupScreen(openNamazTimes: () -> Unit, done: () -> Unit, viewModel: SetupVi
             val context = LocalContext.current
             FilledTonalButton(onClick = { context.launch(SetupIntents.autostart(context)) }) { Text("Open settings") }
         }
-        Button(onClick = { viewModel.finish(done) }, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("Done") }
+        Button(onClick = { viewModel.finish(done) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Done") }
     }
 }
 
@@ -59,7 +61,7 @@ private fun MissingPermissions(missing: List<SetupItem>, openNamazTimes: () -> U
 @Composable
 private fun ProfileCard(selected: Profile, choose: (Profile) -> Unit) {
     SectionCard("Who uses this phone?") {
-        ChoiceGroup(Profile.entries, selected, ::profileLabel, choose)
+        ChoiceGroup(Choices(Profile.entries, selected, ::profileLabel), choose)
         Text(
             "This sets the default unmute minutes for each prayer. You can change them later.",
             style = MaterialTheme.typography.bodySmall,
@@ -76,21 +78,28 @@ private fun profileLabel(profile: Profile): String = when (profile) {
 private fun SetupRow(item: SetupItem, openNamazTimes: () -> Unit) {
     val context = LocalContext.current
     val requestPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    val actions = SetupActions(context, requestPermissions, openNamazTimes)
     SectionCard(title(item)) {
         Explanation(item)
-        FilledTonalButton(onClick = {
-            when (item) {
-                SetupItem.NOTIFICATION_ACCESS -> context.launch(SetupIntents.notificationAccess(context))
-                SetupItem.DND_ACCESS -> context.launch(SetupIntents.dndAccess())
-                SetupItem.PHONE_AND_CALL_LOG ->
-                    requestPermissions.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG))
-                SetupItem.CONTACTS -> requestPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
-                SetupItem.NOTIFICATIONS -> requestPermissions.launch(notificationPermission())
-                SetupItem.EXACT_ALARMS -> context.launch(SetupIntents.exactAlarms(context))
-                SetupItem.BATTERY -> context.launch(SetupIntents.battery(context))
-                SetupItem.LOCATION -> openNamazTimes()
-            }
-        }) { Text(if (item == SetupItem.LOCATION) "Set location" else "Allow") }
+        FilledTonalButton(onClick = { actions.run(item) }) { Text(if (item == SetupItem.LOCATION) "Set location" else "Allow") }
+    }
+}
+
+private class SetupActions(
+    private val context: Context,
+    private val requestPermissions: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
+    private val openNamazTimes: () -> Unit,
+) {
+    fun run(item: SetupItem) = when (item) {
+        SetupItem.NOTIFICATION_ACCESS -> context.launch(SetupIntents.notificationAccess(context))
+        SetupItem.DND_ACCESS -> context.launch(SetupIntents.dndAccess())
+        SetupItem.PHONE_AND_CALL_LOG ->
+            requestPermissions.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG))
+        SetupItem.CONTACTS -> requestPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+        SetupItem.NOTIFICATIONS -> requestPermissions.launch(notificationPermission())
+        SetupItem.EXACT_ALARMS -> context.launch(SetupIntents.exactAlarms(context))
+        SetupItem.BATTERY -> context.launch(SetupIntents.battery(context))
+        SetupItem.LOCATION -> openNamazTimes()
     }
 }
 

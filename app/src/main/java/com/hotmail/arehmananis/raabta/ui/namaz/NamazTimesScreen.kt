@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,6 +46,7 @@ import com.hotmail.arehmananis.raabta.prayer.CalcMethod
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
 import com.hotmail.arehmananis.raabta.prayer.PrayerLocation
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
+import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.MinutesStepper
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
@@ -134,7 +136,7 @@ private fun CityRow(city: PrayerLocation, choose: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clickable(onClick = choose)
+            .clickable(role = Role.Button, onClick = choose)
             .padding(horizontal = 8.dp, vertical = 12.dp),
     )
 }
@@ -152,7 +154,7 @@ private fun MethodSection(method: CalcMethod, asr: AsrMethod, viewModel: NamazTi
                 )
             }
         }
-        ChoiceGroup(AsrMethod.entries, asr, { "Asr: ${it.name.lowercase()}" }) { option -> viewModel.updatePrayer { it.copy(asr = option) } }
+        ChoiceGroup(Choices(AsrMethod.entries, asr) { "Asr: ${it.name.lowercase()}" }) { option -> viewModel.updatePrayer { it.copy(asr = option) } }
     }
 }
 
@@ -171,7 +173,7 @@ private fun WeekendAndRamadan(weekend: Set<DayOfWeek>, ramadan: RamadanMode, vie
         }
     }
     SectionCard("Ramadan (longer Isha for Taraweeh)") {
-        ChoiceGroup(RamadanMode.entries, ramadan, { it.name.lowercase() }) { mode -> viewModel.update { it.copy(ramadanMode = mode) } }
+        ChoiceGroup(Choices(RamadanMode.entries, ramadan) { it.name.lowercase() }) { mode -> viewModel.update { it.copy(ramadanMode = mode) } }
     }
 }
 

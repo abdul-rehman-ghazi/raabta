@@ -177,10 +177,13 @@ private fun NavTrailing(badge: String) {
     }
 }
 
+data class Choices<T>(val options: List<T>, val selected: T, val label: (T) -> String)
+
 // ButtonGroup in Material 3 1.5.0 is the overflow-menu variant; connected single-select groups are a Row of ToggleButtons.
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun <T> ChoiceGroup(options: List<T>, selected: T, label: (T) -> String, choose: (T) -> Unit) {
+fun <T> ChoiceGroup(choices: Choices<T>, choose: (T) -> Unit) {
+    val (options, selected, label) = choices
     Row(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
