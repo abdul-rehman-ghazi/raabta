@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar glyph: the logo's crescent and bell in a single colour. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M59,40c-6,0 -10,4.5 -10,10.5v6.5l-3,4h26l-3,-4v-6.5c0,-6 -4,-10.5 -10,-10.5z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M59,64.5m-2.6,0a2.6,2.6 0,1 1,5.2 0a2.6,2.6 0,1 1,-5.2 0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M55.18,24.45A30,30 0,1 0,74.13 71.82A26,26 0,1 1,55.18 24.45z" />
+</vector>

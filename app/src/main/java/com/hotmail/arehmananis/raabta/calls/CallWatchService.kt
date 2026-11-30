@@ -7,7 +7,10 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.telephony.TelephonyManager
 import androidx.core.content.ContextCompat
+import android.media.AudioManager
 import com.hotmail.arehmananis.raabta.di.ApplicationScope
+import com.hotmail.arehmananis.raabta.namaz.RingerModeWatcher
+import com.hotmail.arehmananis.raabta.namaz.RingerReactions
 import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Clock
@@ -26,17 +29,23 @@ class CallWatchService : NotificationListenerService() {
     @Inject lateinit var lookup: ContactLookup
     @Inject lateinit var runtime: RuntimeRepository
     @Inject lateinit var clock: Clock
+    @Inject lateinit var ringerReactions: RingerReactions
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     private var phoneStateWatcher: PhoneStateWatcher? = null
+    private var ringerModeWatcher: RingerModeWatcher? = null
 
     override fun onListenerConnected() {
-        scope.launch { runtime.update { it.copy(listenerConnectedAt = clock.instant()) } }
+        scope.launch {
+            runtime.update { it.copy(listenerConnectedAt = clock.instant()) }
+            ringerReactions.sync()
+        }
         registerPhoneStateWatcher()
+        registerRingerModeWatcher()
     }
 
     override fun onListenerDisconnected() {
-        unregisterPhoneStateWatcher()
+        unregisterWatchers()
         requestRebind(ComponentName(this, CallWatchService::class.java))
     }
 
@@ -51,7 +60,7 @@ class CallWatchService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
-        unregisterPhoneStateWatcher()
+        unregisterWatchers()
         super.onDestroy()
     }
 
@@ -69,9 +78,19 @@ class CallWatchService : NotificationListenerService() {
         phoneStateWatcher = watcher
     }
 
-    private fun unregisterPhoneStateWatcher() {
+    private fun registerRingerModeWatcher() {
+        if (ringerModeWatcher != null) return
+        val watcher = RingerModeWatcher(ringerReactions, scope)
+        val filter = IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
+        ContextCompat.registerReceiver(this, watcher, filter, ContextCompat.RECEIVER_EXPORTED)
+        ringerModeWatcher = watcher
+    }
+
+    private fun unregisterWatchers() {
         phoneStateWatcher?.let(::unregisterReceiver)
+        ringerModeWatcher?.let(::unregisterReceiver)
         phoneStateWatcher = null
+        ringerModeWatcher = null
     }
 }
 

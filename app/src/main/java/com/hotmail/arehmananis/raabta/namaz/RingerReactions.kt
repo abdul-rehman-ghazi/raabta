@@ -1,0 +1,44 @@
+package com.hotmail.arehmananis.raabta.namaz
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import com.hotmail.arehmananis.raabta.sound.RingerControl
+import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
+import java.time.Clock
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+
+/** Decides what a ringer change means and routes it to namaz handling. */
+class RingerReactions @Inject constructor(
+    private val controller: NamazController,
+    private val runtime: RuntimeRepository,
+    private val sources: RingerSources,
+) {
+
+    /** Called when watching starts, so the first change is compared against the real current mode. */
+    suspend fun sync() = runtime.update { it.copy(lastKnownRinger = sources.ringer.currentMode()) }
+
+    suspend fun onRingerChanged() {
+        val current = sources.ringer.currentMode()
+        val state = runtime.current()
+        val change = RingerChangeInterpreter.interpret(state.lastKnownRinger, current, state.expected, sources.clock.instant())
+        runtime.update { it.copy(lastKnownRinger = current, expected = ExpectedChange.None) }
+        when (change) {
+            is RingerChange.UserQuieted -> controller.onUserQuieted(change.from)
+            RingerChange.UserRaised -> controller.onUserRaised()
+            RingerChange.SelfInduced, RingerChange.Unchanged -> Unit
+        }
+    }
+
+    suspend fun keepSilent() = controller.keepSilent()
+}
+
+class RingerSources @Inject constructor(val ringer: RingerControl, val clock: Clock)
+
+class RingerModeWatcher(
+    private val reactions: RingerReactions,
+    private val scope: CoroutineScope,
+) : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = runAsync(scope) { reactions.onRingerChanged() }
+}
