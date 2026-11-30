@@ -11,19 +11,19 @@ import com.hotmail.arehmananis.raabta.system.cancelNotification
 import com.hotmail.arehmananis.raabta.system.openAppIntent
 import com.hotmail.arehmananis.raabta.system.postNotification
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import java.time.Clock
 import javax.inject.Inject
 
-class NamazNotification @Inject constructor(@ApplicationContext private val context: Context) : NamazNotice {
+class NamazNotification @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val clock: Clock,
+) : NamazNotice {
 
     override fun show(session: NamazSession) {
-        val endsAt = LocalTime.ofInstant(session.endsAt, ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
         val notification = NotificationCompat.Builder(context, Channels.NAMAZ)
             .setSmallIcon(R.drawable.ic_stat_raabta)
-            .setContentTitle("${session.prayer.label()} · sound back at $endsAt")
-            .setContentText("Calls are held until then.")
+            .setContentTitle(NamazNoticeText.title(session, clock.zone))
+            .setContentText(NamazNoticeText.body(session))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openAppIntent(context))

@@ -52,7 +52,7 @@ private fun NamazCard(line: NamazLine, start: () -> Unit, end: () -> Unit) {
     SectionCard("Namaz") {
         when (line) {
             is NamazLine.Running -> {
-                Text("${line.label} silence · sound back at ${line.endsAt}")
+                Text(line.title)
                 Button(onClick = end, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("End namaz now") }
             }
             is NamazLine.Holding -> {

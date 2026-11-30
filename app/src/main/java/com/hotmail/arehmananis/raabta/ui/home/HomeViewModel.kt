@@ -9,6 +9,7 @@ import com.hotmail.arehmananis.raabta.namaz.NamazController
 import com.hotmail.arehmananis.raabta.namaz.NamazHold
 import com.hotmail.arehmananis.raabta.namaz.NamazStatus
 import com.hotmail.arehmananis.raabta.namaz.PrayerSchedule
+import com.hotmail.arehmananis.raabta.namaz.NamazNoticeText
 import com.hotmail.arehmananis.raabta.namaz.label
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
 import com.hotmail.arehmananis.raabta.sound.RingerControl
@@ -32,7 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 sealed interface NamazLine {
-    data class Running(val label: String, val endsAt: LocalTime) : NamazLine
+    data class Running(val title: String) : NamazLine
     data class Holding(val label: String, val until: LocalTime) : NamazLine
     data object Idle : NamazLine
 }
@@ -91,7 +92,7 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun namazLine(settings: AppSettings, runtime: RuntimeState): NamazLine {
         val namaz = runtime.namaz
-        if (namaz is NamazStatus.Active) return NamazLine.Running(namaz.session.prayer.label(), localTime(namaz.session.endsAt))
+        if (namaz is NamazStatus.Active) return NamazLine.Running(NamazNoticeText.title(namaz.session, clock.zone))
         val today = LocalDate.now(clock)
         val input = HoldInput(services.schedule.learnedSlots(today), settings.unmuteTimes)
         val hold = NamazHold.activeAt(clock.instant(), services.schedule.occurrencesAround(today, settings), input)
