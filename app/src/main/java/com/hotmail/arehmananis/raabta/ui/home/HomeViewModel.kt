@@ -10,7 +10,7 @@ import com.hotmail.arehmananis.raabta.namaz.NamazHold
 import com.hotmail.arehmananis.raabta.namaz.NamazStatus
 import com.hotmail.arehmananis.raabta.namaz.PrayerSchedule
 import com.hotmail.arehmananis.raabta.namaz.RingerReactions
-import com.hotmail.arehmananis.raabta.namaz.NamazNoticeText
+import com.hotmail.arehmananis.raabta.namaz.NamazSession
 import com.hotmail.arehmananis.raabta.namaz.label
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
 import com.hotmail.arehmananis.raabta.sound.RingerControl
@@ -27,21 +27,24 @@ import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
+enum class SoundStatus { SOUND_ON, VIBRATE, SILENT }
+
 sealed interface NamazLine {
-    data class Running(val title: String) : NamazLine
+    data class Running(val prayer: String, val restoresSound: Boolean, val endsAt: LocalTime, val minutesLeft: Long) : NamazLine
     data class Holding(val label: String, val until: LocalTime) : NamazLine
     data object Idle : NamazLine
 }
 
 data class HomeUiState(
     val setupCompleted: Boolean = true,
-    val stateLine: String = "",
+    val soundStatus: SoundStatus = SoundStatus.SOUND_ON,
     val namazLine: NamazLine = NamazLine.Idle,
     val warnings: List<String> = emptyList(),
     val chosenCount: Int = 0,
@@ -61,7 +64,17 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             combine(stores.settings.flow, stores.runtime.flow, ::Pair).collect { (settings, runtime) -> render(settings, runtime) }
         }
+        viewModelScope.launch { refreshEveryMinute() }
     }
+
+    private suspend fun refreshEveryMinute() {
+        while (true) {
+            delay(millisUntilNextMinute())
+            render(stores.settings.current(), stores.runtime.current())
+        }
+    }
+
+    private fun millisUntilNextMinute(): Long = MILLIS_PER_MINUTE - clock.millis() % MILLIS_PER_MINUTE
 
     fun refresh() = viewModelScope.launch { render(stores.settings.current(), stores.runtime.current()) }
 
@@ -78,22 +91,29 @@ class HomeViewModel @Inject constructor(
         val audit = services.audit.status(settings)
         mutableState.value = HomeUiState(
             setupCompleted = settings.setupCompleted,
-            stateLine = stateLine(services.ringer.currentMode()),
+            soundStatus = soundStatus(services.ringer.currentMode()),
             namazLine = namazLine(settings, runtime),
             warnings = warnings(audit.missing.size, audit.alarmsBlockedByDnd, settings, runtime),
             chosenCount = settings.chosenContacts.size,
         )
     }
 
-    private fun stateLine(mode: RingerMode): String = when (mode) {
-        RingerMode.NORMAL -> "Sound on"
-        RingerMode.VIBRATE -> "Vibrate · ring-through on"
-        RingerMode.SILENT -> "Silent · ring-through on"
+    private fun soundStatus(mode: RingerMode): SoundStatus = when (mode) {
+        RingerMode.NORMAL -> SoundStatus.SOUND_ON
+        RingerMode.VIBRATE -> SoundStatus.VIBRATE
+        RingerMode.SILENT -> SoundStatus.SILENT
     }
+
+    private fun runningLine(session: NamazSession): NamazLine.Running = NamazLine.Running(
+        prayer = session.prayer.label(),
+        restoresSound = session.restoreTo == RingerMode.NORMAL,
+        endsAt = localTime(session.endsAt),
+        minutesLeft = minutesLeft(clock.instant(), session.endsAt),
+    )
 
     private suspend fun namazLine(settings: AppSettings, runtime: RuntimeState): NamazLine {
         val namaz = runtime.namaz
-        if (namaz is NamazStatus.Active) return NamazLine.Running(NamazNoticeText.title(namaz.session, clock.zone))
+        if (namaz is NamazStatus.Active) return runningLine(namaz.session)
         val today = LocalDate.now(clock)
         val input = HoldInput(services.schedule.learnedSlots(today), settings.unmuteTimes)
         val hold = NamazHold.activeAt(clock.instant(), services.schedule.occurrencesAround(today, settings), input)

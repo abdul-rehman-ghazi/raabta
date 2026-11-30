@@ -32,7 +32,7 @@ fun HomeScreen(openSetup: () -> Unit, open: (NavKey) -> Unit, viewModel: HomeVie
     }
     LaunchedEffect(state.setupCompleted) { if (!state.setupCompleted) openSetup() }
     RaabtaScaffold(title = "Raabta", back = null) {
-        Text(state.stateLine, style = MaterialTheme.typography.headlineSmall)
+        Text(soundStatusText(state.soundStatus), style = MaterialTheme.typography.headlineSmall)
         NamazCard(state.namazLine, viewModel::startNamaz, viewModel::endNamaz)
         if (state.warnings.isNotEmpty()) {
             SectionCard("Needs attention") {
@@ -52,7 +52,7 @@ private fun NamazCard(line: NamazLine, start: () -> Unit, end: () -> Unit) {
     SectionCard("Namaz") {
         when (line) {
             is NamazLine.Running -> {
-                Text(line.title)
+                Text(runningText(line))
                 Button(onClick = end, modifier = Modifier.fillMaxWidth().height(56.dp)) { Text("End namaz now") }
             }
             is NamazLine.Holding -> {
@@ -69,3 +69,12 @@ private fun NamazCard(line: NamazLine, start: () -> Unit, end: () -> Unit) {
 private fun NavButton(label: String, onClick: () -> Unit) {
     FilledTonalButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
 }
+
+private fun soundStatusText(status: SoundStatus): String = when (status) {
+    SoundStatus.SOUND_ON -> "Sound on"
+    SoundStatus.VIBRATE -> "Vibrate · ring-through on"
+    SoundStatus.SILENT -> "Silent · ring-through on"
+}
+
+private fun runningText(line: NamazLine.Running): String =
+    if (line.restoresSound) "${line.prayer} · sound back at ${line.endsAt}" else "${line.prayer} · calls held until ${line.endsAt}"
