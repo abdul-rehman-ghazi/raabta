@@ -29,11 +29,19 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 enum class SoundStatus { SOUND_ON, VIBRATE, SILENT }
 
@@ -44,12 +52,20 @@ sealed interface NamazLine {
 }
 
 data class HomeUiState(
-    val setupCompleted: Boolean = true,
-    val soundStatus: SoundStatus = SoundStatus.SOUND_ON,
-    val namazLine: NamazLine = NamazLine.Idle,
-    val warnings: List<String> = emptyList(),
-    val chosenCount: Int = 0,
+    val setupCompleted: Boolean,
+    val soundStatus: SoundStatus,
+    val namazLine: NamazLine,
+    val warnings: List<String>,
+    val chosenCount: Int,
 )
+
+sealed interface HomeScreenState {
+    data object Loading : HomeScreenState
+    data class Loaded(val home: HomeUiState) : HomeScreenState
+}
+
+private const val ACTION_FAILED_WARNING = "Couldn't change the ringer. Check Do Not Disturb access in setup."
+private const val STOP_TIMEOUT_MILLIS = 5_000L
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
@@ -59,33 +75,45 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     // Not UI state: only the ticker needs it, to wake when the shown minutes change.
+    @Volatile
     private var runningEndsAt: Instant? = null
 
-    private val mutableState = MutableStateFlow(HomeUiState())
-    val state: StateFlow<HomeUiState> = mutableState.asStateFlow()
+    // Carried into every render until the next successful action, so a later render doesn't erase it.
+    private val actionWarnings = MutableStateFlow<List<String>>(emptyList())
+    private val refreshRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    init {
-        viewModelScope.launch {
-            combine(stores.settings.flow, stores.runtime.flow, ::Pair).collect { (settings, runtime) -> render(settings, runtime) }
-        }
-        viewModelScope.launch { refreshEveryMinute() }
-    }
+    // Every read-and-render holds this lock and sends inside it, so an older render can never land after a newer one.
+    private val renderLock = Mutex()
 
-    private suspend fun refreshEveryMinute() {
+    // The collectors (store changes, refresh requests, minute ticker) run only while the UI collects this.
+    val state: StateFlow<HomeScreenState> = channelFlow {
+        launch { storeChanges().collect { sendRender() } }
+        launch { refreshRequests.collect { sendRender() } }
+        launch { tickEveryCountdownChange() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), HomeScreenState.Loading)
+
+    private fun storeChanges(): Flow<Unit> =
+        combine(stores.settings.flow, stores.runtime.flow, actionWarnings) { _, _, _ -> }
+
+    private suspend fun SendChannel<HomeScreenState>.tickEveryCountdownChange() {
         while (true) {
             delay(millisUntilNextTick())
-            renderCurrentSkippingFailure()
+            sendRender()
         }
     }
 
-    // A failed render must not escape viewModelScope and crash the app; the next tick tries again.
-    private suspend fun renderCurrentSkippingFailure() {
-        try {
-            renderCurrent()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-        }
+    private suspend fun SendChannel<HomeScreenState>.sendRender() = renderLock.withLock {
+        val rendered = renderCurrentResult().getOrElse { return@withLock }
+        send(rendered)
+    }
+
+    // A failed render must not kill the collectors or crash the app; the next trigger tries again.
+    private suspend fun renderCurrentResult(): Result<HomeScreenState> = try {
+        Result.success(renderCurrent())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        Result.failure(failure)
     }
 
     private fun millisUntilNextTick(): Long {
@@ -93,28 +121,37 @@ class HomeViewModel @Inject constructor(
         return millisUntilCountdownChanges(clock.instant(), endsAt)
     }
 
-    fun refresh() = viewModelScope.launch { renderCurrent() }
-
-    private suspend fun renderCurrent() = render(stores.settings.current(), stores.runtime.current())
+    fun refresh() {
+        refreshRequests.tryEmit(Unit)
+    }
 
     // Without DND access the ringer can't change; say so instead of crashing the screen.
     private val actionFailed = CoroutineExceptionHandler { _, _ ->
-        mutableState.value = mutableState.value.copy(warnings = mutableState.value.warnings + "Couldn't change the ringer. Check Do Not Disturb access in setup.")
+        actionWarnings.value = listOf(ACTION_FAILED_WARNING)
     }
 
-    fun startNamaz() = viewModelScope.launch(actionFailed) { services.controller.startFromButton() }
+    fun startNamaz() = runAction { services.controller.startFromButton() }
 
-    fun endNamaz() = viewModelScope.launch(actionFailed) { services.reactions.endNamazNow() }
+    fun endNamaz() = runAction { services.reactions.endNamazNow() }
 
-    private suspend fun render(settings: AppSettings, runtime: RuntimeState) {
+    private fun runAction(action: suspend () -> Unit) = viewModelScope.launch(actionFailed) {
+        action()
+        actionWarnings.value = emptyList()
+    }
+
+    private suspend fun renderCurrent(): HomeScreenState.Loaded = render(stores.settings.current(), stores.runtime.current())
+
+    private suspend fun render(settings: AppSettings, runtime: RuntimeState): HomeScreenState.Loaded {
         runningEndsAt = (runtime.namaz as? NamazStatus.Active)?.session?.endsAt
         val audit = services.audit.status(settings)
-        mutableState.value = HomeUiState(
-            setupCompleted = settings.setupCompleted,
-            soundStatus = soundStatus(services.ringer.currentMode()),
-            namazLine = namazLine(settings, runtime),
-            warnings = warnings(audit.missing.size, audit.alarmsBlockedByDnd, settings, runtime),
-            chosenCount = settings.chosenContacts.size,
+        return HomeScreenState.Loaded(
+            HomeUiState(
+                setupCompleted = settings.setupCompleted,
+                soundStatus = soundStatus(services.ringer.currentMode()),
+                namazLine = namazLine(settings, runtime),
+                warnings = warnings(audit.missing.size, audit.alarmsBlockedByDnd, settings, runtime) + actionWarnings.value,
+                chosenCount = settings.chosenContacts.size,
+            ),
         )
     }
 
