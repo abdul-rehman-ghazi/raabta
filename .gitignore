@@ -14,3 +14,7 @@ captures/
 .DS_Store
 # Superpowers scratch
 .superpowers/
+# Release signing: never commit keys or their passwords (public repo)
+keystore.properties
+*.jks
+*.keystore
