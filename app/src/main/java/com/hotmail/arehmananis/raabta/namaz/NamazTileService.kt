@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 class NamazTileService : TileService() {
 
     @Inject lateinit var controller: NamazController
+    @Inject lateinit var reactions: RingerReactions
     @Inject lateinit var store: NamazStore
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
@@ -23,7 +24,7 @@ class NamazTileService : TileService() {
 
     override fun onClick() {
         scope.launch {
-            if (store.status() is NamazStatus.Active) controller.endNow() else controller.startFromButton()
+            if (store.status() is NamazStatus.Active) reactions.endNamazNow() else controller.startFromButton()
             render(store.status())
         }
     }

@@ -39,6 +39,10 @@ class RingerReactions @Inject constructor(
         }
     }
 
+    suspend fun unmuteIfDue() = startReminderIfStillSilent(controller.unmuteIfDue())
+
+    suspend fun endNamazNow() = startReminderIfStillSilent(controller.endNow())
+
     /** A silence the owner says is not namaz becomes an ordinary one, so the reminder clock starts now. */
     suspend fun keepSilent() {
         controller.keepSilent()
@@ -53,6 +57,11 @@ class RingerReactions @Inject constructor(
     private suspend fun onRaised() {
         controller.onUserRaised()
         reminder.endPeriod()
+    }
+
+    // The restoring broadcast is the app's own change, so nothing else would notice the silence carrying on.
+    private suspend fun startReminderIfStillSilent(outcome: UnmuteOutcome) {
+        if (outcome == UnmuteOutcome.StillSilent) reminder.startPeriod()
     }
 }
 

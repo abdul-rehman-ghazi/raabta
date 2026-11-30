@@ -9,6 +9,7 @@ import com.hotmail.arehmananis.raabta.namaz.NamazController
 import com.hotmail.arehmananis.raabta.namaz.NamazHold
 import com.hotmail.arehmananis.raabta.namaz.NamazStatus
 import com.hotmail.arehmananis.raabta.namaz.PrayerSchedule
+import com.hotmail.arehmananis.raabta.namaz.RingerReactions
 import com.hotmail.arehmananis.raabta.namaz.NamazNoticeText
 import com.hotmail.arehmananis.raabta.namaz.label
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
@@ -71,7 +72,7 @@ class HomeViewModel @Inject constructor(
 
     fun startNamaz() = viewModelScope.launch(actionFailed) { services.controller.startFromButton() }
 
-    fun endNamaz() = viewModelScope.launch(actionFailed) { services.controller.endNow() }
+    fun endNamaz() = viewModelScope.launch(actionFailed) { services.reactions.endNamazNow() }
 
     private suspend fun render(settings: AppSettings, runtime: RuntimeState) {
         val audit = services.audit.status(settings)
@@ -114,6 +115,7 @@ class HomeStores @Inject constructor(val settings: SettingsRepository, val runti
 
 class HomeServices @Inject constructor(
     val controller: NamazController,
+    val reactions: RingerReactions,
     val audit: PermissionAudit,
     val ringer: RingerControl,
     val schedule: PrayerSchedule,

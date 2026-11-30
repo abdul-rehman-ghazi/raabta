@@ -15,6 +15,13 @@ sealed interface QuietOutcome {
     data object Ordinary : QuietOutcome
 }
 
+sealed interface UnmuteOutcome {
+    data object SoundBack : UnmuteOutcome
+    /** Restored to Vibrate or Silent: the phone is still silent, now as an ordinary silence (spec 8.7). */
+    data object StillSilent : UnmuteOutcome
+    data object NotUnmuted : UnmuteOutcome
+}
+
 /**
  * Runs namaz silences: recognises them, unmutes after the prayer's minutes, and never silences on its own.
  * Every entry point holds one lock: ringer broadcasts, alarms, the tile and the notification all arrive
@@ -61,12 +68,12 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
         ports.log.markNotNamaz(session.observation)
     }
 
-    suspend fun endNow() = whenActive { session -> unmute(session) }
+    suspend fun endNow(): UnmuteOutcome = activeOr(UnmuteOutcome.NotUnmuted) { session -> unmute(session) }
 
     suspend fun onUserRaised() = whenActive { finish() }
 
-    suspend fun unmuteIfDue() = whenActive { session ->
-        if (clock.instant() >= session.endsAt) unmute(session)
+    suspend fun unmuteIfDue(): UnmuteOutcome = activeOr(UnmuteOutcome.NotUnmuted) { session ->
+        if (clock.instant() < session.endsAt) UnmuteOutcome.NotUnmuted else unmute(session)
     }
 
     suspend fun rearmAfterBoot() = whenActive { session ->
@@ -74,9 +81,12 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
         ports.alarm.scheduleAt(maxOf(session.endsAt, earliest))
     }
 
-    private suspend fun whenActive(action: suspend (NamazSession) -> Unit) = lock.withLock {
+    private suspend fun whenActive(action: suspend (NamazSession) -> Unit) = activeOr(Unit, action)
+
+    private suspend fun <T> activeOr(inactive: T, action: suspend (NamazSession) -> T): T = lock.withLock {
         val status = ports.store.status()
-        if (status is NamazStatus.Active) action(status.session)
+        if (status !is NamazStatus.Active) return@withLock inactive
+        action(status.session)
     }
 
     // Learning is a side benefit; a database failure must never stop the silence from being tracked and undone.
@@ -106,14 +116,16 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
 
     // The session is only closed once the sound is really back; a failed restore retries instead of leaving
     // the phone silent with nothing pending.
-    private suspend fun unmute(session: NamazSession) {
+    private suspend fun unmute(session: NamazSession): UnmuteOutcome {
         val now = clock.instant()
         val restored = runCatching { setRinger(session.restoreTo, now) }
         if (restored.isFailure) {
             ports.alarm.scheduleAt(now.plus(unmuteRetry.toJavaDuration()))
-            return
+            return UnmuteOutcome.NotUnmuted
         }
         finish()
+        if (session.restoreTo == RingerMode.NORMAL) return UnmuteOutcome.SoundBack
+        return UnmuteOutcome.StillSilent
     }
 
     private suspend fun finish() {

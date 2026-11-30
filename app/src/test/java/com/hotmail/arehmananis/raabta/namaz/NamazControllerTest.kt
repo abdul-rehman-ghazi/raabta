@@ -288,4 +288,59 @@ class NamazControllerTest {
 
         assertEquals(emptyList(), log.recorded)
     }
+
+    @Test
+    fun unmute_into_vibrate_reports_phone_still_silent() = runTest {
+        controller.onUserQuieted(from = RingerMode.VIBRATE)
+        clock.now = at("16:10")
+
+        assertEquals(UnmuteOutcome.StillSilent, controller.unmuteIfDue())
+    }
+
+    @Test
+    fun unmute_into_silent_reports_phone_still_silent() = runTest {
+        ringer.current = RingerMode.SILENT
+        controller.startFromButton()
+        clock.now = at("16:10")
+
+        assertEquals(UnmuteOutcome.StillSilent, controller.unmuteIfDue())
+    }
+
+    @Test
+    fun unmute_into_normal_reports_sound_back() = runTest {
+        controller.onUserQuieted(from = RingerMode.NORMAL)
+        clock.now = at("16:10")
+
+        assertEquals(UnmuteOutcome.SoundBack, controller.unmuteIfDue())
+    }
+
+    @Test
+    fun unmute_before_end_reports_not_unmuted() = runTest {
+        controller.onUserQuieted(from = RingerMode.VIBRATE)
+        clock.now = at("16:00")
+
+        assertEquals(UnmuteOutcome.NotUnmuted, controller.unmuteIfDue())
+    }
+
+    @Test
+    fun failed_unmute_reports_not_unmuted() = runTest {
+        controller.onUserQuieted(from = RingerMode.VIBRATE)
+        clock.now = at("16:10")
+        ringer.failing = true
+
+        assertEquals(UnmuteOutcome.NotUnmuted, controller.unmuteIfDue())
+    }
+
+    @Test
+    fun unmute_without_session_reports_not_unmuted() = runTest {
+        assertEquals(UnmuteOutcome.NotUnmuted, controller.unmuteIfDue())
+    }
+
+    @Test
+    fun end_now_into_vibrate_reports_phone_still_silent() = runTest {
+        controller.onUserQuieted(from = RingerMode.VIBRATE)
+        clock.now = at("15:55")
+
+        assertEquals(UnmuteOutcome.StillSilent, controller.endNow())
+    }
 }

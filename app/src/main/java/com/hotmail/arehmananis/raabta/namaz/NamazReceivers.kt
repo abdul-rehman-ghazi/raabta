@@ -27,10 +27,10 @@ fun BroadcastReceiver.runAsync(scope: CoroutineScope, work: suspend () -> Unit) 
 
 @AndroidEntryPoint
 class UnmuteAlarmReceiver : BroadcastReceiver() {
-    @Inject lateinit var controller: NamazController
+    @Inject lateinit var reactions: RingerReactions
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
-    override fun onReceive(context: Context, intent: Intent) = runAsync(scope) { controller.unmuteIfDue() }
+    override fun onReceive(context: Context, intent: Intent) = runAsync(scope) { reactions.unmuteIfDue() }
 }
 
 @AndroidEntryPoint
