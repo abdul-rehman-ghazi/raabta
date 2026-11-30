@@ -52,12 +52,12 @@ class NamazModelsTest {
     }
 
     @Test
-    fun female_profile_holds_no_calls() {
-        assertFalse(Profile.FEMALE.holdsCallsForLearnedSlots())
+    fun female_profile_recognises_no_namaz_from_silence() {
+        assertFalse(Profile.FEMALE.recognisesNamazFromSilence())
     }
 
     @Test
-    fun male_profile_holds_calls() {
-        assertTrue(Profile.MALE.holdsCallsForLearnedSlots())
+    fun male_profile_recognises_namaz_from_silence() {
+        assertTrue(Profile.MALE.recognisesNamazFromSilence())
     }
 }

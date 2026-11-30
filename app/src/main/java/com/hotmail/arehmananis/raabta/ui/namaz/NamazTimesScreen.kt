@@ -41,6 +41,7 @@ import com.hotmail.arehmananis.raabta.namaz.LearnedSlot
 import com.hotmail.arehmananis.raabta.namaz.NamazKind
 import com.hotmail.arehmananis.raabta.namaz.RamadanMode
 import com.hotmail.arehmananis.raabta.namaz.label
+import com.hotmail.arehmananis.raabta.namaz.recognisesNamazFromSilence
 import com.hotmail.arehmananis.raabta.prayer.AsrMethod
 import com.hotmail.arehmananis.raabta.prayer.CalcMethod
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
@@ -76,10 +77,15 @@ fun NamazTimesScreen(back: () -> Unit, viewModel: NamazTimesViewModel = hiltView
                 MinutesStepper("Weekends", minutes.weekend.inWholeMinutes, 5L..120L, 5L) { viewModel.setMinutes(kind, minutes.copy(weekend = it.minutes)) }
             }
         }
-        SectionCard("Learned times") {
-            if (state.learned.isEmpty()) Text("Nothing learned yet. Raabta learns after about 3 similar namaz silences.")
-            state.learned.forEach { slot -> LearnedRow(slot) { viewModel.resetSlot(slot.key) } }
-        }
+        if (settings.profile.recognisesNamazFromSilence()) LearnedTimesSection(state.learned, viewModel)
+    }
+}
+
+@Composable
+private fun LearnedTimesSection(learned: List<LearnedSlot>, viewModel: NamazTimesViewModel) {
+    SectionCard("Learned times") {
+        if (learned.isEmpty()) Text("Nothing learned yet. Raabta learns after about 3 similar namaz silences.")
+        learned.forEach { slot -> LearnedRow(slot) { viewModel.resetSlot(slot.key) } }
     }
 }
 

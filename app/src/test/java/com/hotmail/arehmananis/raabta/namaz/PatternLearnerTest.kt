@@ -74,6 +74,20 @@ class PatternLearnerTest {
     }
 
     @Test
+    fun male_announces_newly_learned_slots() {
+        val slots = PatternLearner.learnedSlots(observed(10, 12, 14), today)
+
+        assertEquals(setOf(asrWeekday), PatternLearner.slotsToAnnounce(Profile.MALE, slots, announced = emptySet()))
+    }
+
+    @Test
+    fun female_announces_no_learned_slots() {
+        val slots = PatternLearner.learnedSlots(observed(10, 12, 14), today)
+
+        assertEquals(emptySet(), PatternLearner.slotsToAnnounce(Profile.FEMALE, slots, announced = emptySet()))
+    }
+
+    @Test
     fun same_day_observations_count_once() {
         val oneDay = observed(10, 11, 12, date = today.minusDays(1))
 

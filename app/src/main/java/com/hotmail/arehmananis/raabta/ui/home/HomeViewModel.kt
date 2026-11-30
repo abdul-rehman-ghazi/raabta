@@ -11,7 +11,7 @@ import com.hotmail.arehmananis.raabta.namaz.NamazStatus
 import com.hotmail.arehmananis.raabta.namaz.PrayerSchedule
 import com.hotmail.arehmananis.raabta.namaz.RingerReactions
 import com.hotmail.arehmananis.raabta.namaz.NamazSession
-import com.hotmail.arehmananis.raabta.namaz.holdsCallsForLearnedSlots
+import com.hotmail.arehmananis.raabta.namaz.recognisesNamazFromSilence
 import com.hotmail.arehmananis.raabta.namaz.label
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
 import com.hotmail.arehmananis.raabta.sound.RingerControl
@@ -172,7 +172,7 @@ class HomeViewModel @Inject constructor(
     private suspend fun namazLine(settings: AppSettings, runtime: RuntimeState): NamazLine {
         val namaz = runtime.namaz
         if (namaz is NamazStatus.Active) return runningLine(namaz.session)
-        if (!settings.profile.holdsCallsForLearnedSlots()) return NamazLine.Idle
+        if (!settings.profile.recognisesNamazFromSilence()) return NamazLine.Idle
         val today = LocalDate.now(clock)
         val input = HoldInput(services.schedule.learnedSlots(today), settings.unmuteTimes)
         val hold = NamazHold.activeAt(clock.instant(), services.schedule.occurrencesAround(today, settings), input)

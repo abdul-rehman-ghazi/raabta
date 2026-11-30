@@ -29,7 +29,7 @@ You put the phone on silent for Asr. Forty minutes later you're in a meeting, st
 |---|---|
 | 🕌 **Namaz auto-unmute** | Silence the phone near a prayer time (or tap **Namaz now**) and the sound comes back after that prayer's minutes. It never silences anything on its own. |
 | 📞 **Ring-through** | Chosen contacts and repeat callers ring on the alarm stream, even on silent. Works for phone calls **and WhatsApp calls**. |
-| 🧠 **Learns your jamaat** | Just silence the phone the way you already do. After 3 consistent days it knows your usual Asr and holds calls in that slot automatically. No button needed ([how](#how-raabta-learns-your-jamaat)). |
+| 🧠 **Learns your jamaat (Male profile)** | Just silence the phone the way you already do. After 3 consistent days it knows your usual Asr and holds calls in that slot automatically. No button needed ([how](#how-raabta-learns-your-jamaat)). |
 | 🌙 **Sleep-aware** | A night schedule decides who may wake you, and bedtime silences are never mistaken for Isha. |
 | ⏰ **Nudges, never fights** | A long ordinary silence gets one reminder. Raabta won't unmute a silence you chose. |
 
@@ -39,7 +39,7 @@ You don't need the **Namaz now** button. Silencing the phone by hand during jama
 
 1. **Each silence is an observation.** When you lower the ringer yourself (Normal → Vibrate/Silent, or Vibrate → Silent) inside a prayer's detection window, Raabta records which prayer, whether it's a weekday or a weekend, and how long after the calculated prayer time you silenced. With the Female profile, a manual silence is never treated as namaz; use **Namaz now** or the tile instead. For the Male profile the window runs from 15 min before the calculated prayer time to 90 min after, and it stops at the next prayer. The button and the Quick Settings tile record exactly the same thing; they're shortcuts.
 2. **Three similar silences make a slot.** At least 3 observations in the last 28 days for the same prayer and day type, all starting within 15 min of each other, become a *learned slot*. You get a one-time notification, "Learned: Asr on weekdays, about 16:05", and the Namaz screen lists the slot with a reset button.
-3. **The slot sharpens detection.** From then on that prayer only matches within ±15 min of your usual time, so a 15:00 meeting no longer looks like Asr. If you're already silent when the slot comes round, calls are held for it anyway.
+3. **The slot sharpens detection.** From then on that prayer only matches within ±15 min of your usual time, so a 15:00 meeting no longer looks like Asr. With the Male profile, if you're already silent when the slot comes round, calls are held for it anyway.
 
 **What doesn't count:**
 - **The phone was already silent.** Nothing changed, so there's nothing to record.

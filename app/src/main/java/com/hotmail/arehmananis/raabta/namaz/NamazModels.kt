@@ -12,8 +12,11 @@ import kotlinx.serialization.Serializable
 
 enum class Profile { MALE, FEMALE }
 
-/** Female manual silences are never namaz, so no learned slot exists to hold calls for; only the Namaz button starts a session. */
-fun Profile.holdsCallsForLearnedSlots(): Boolean = this == Profile.MALE
+/**
+ * Female learns nothing from manual silences, so learned slots (which can still come from button presses)
+ * must never hold calls, narrow detection, or be announced or listed.
+ */
+fun Profile.recognisesNamazFromSilence(): Boolean = this == Profile.MALE
 
 /** A prayer as the app treats it: Jumu'ah replaces Dhuhr on Friday for men; Ramadan Isha replaces Isha in Ramadan. */
 enum class NamazKind { FAJR, DHUHR, JUMUAH, ASR, MAGHRIB, ISHA, RAMADAN_ISHA }

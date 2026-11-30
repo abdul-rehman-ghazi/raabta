@@ -155,7 +155,7 @@ Chosen during setup and changeable in settings. My reading of the owner's "for f
 | | Male | Female |
 |---|---|---|
 | Where | Mosque, in jamaat | Home, no jamaat |
-| Wide detection window for each prayer | 15 min before to 90 min after the calculated start (capped at the next prayer's start) | None: a manual silence is never namaz (owner, 2026-11-30). The Namaz button and tile still work. |
+| Wide detection window for each prayer | 15 min before to 90 min after the calculated start (capped at the next prayer's start) | None: a manual silence is never namaz (owner, 2026-11-30). The Namaz button and tile still work. The wide window is still used to match the Namaz button's prayer for its unmute minutes. |
 | Friday Dhuhr | Jumu'ah, with its own X | Normal Dhuhr |
 | Default X (minutes) | Fajr 20, Dhuhr 25, Asr 20, Maghrib 15, Isha 25, Jumu'ah 50 | 15 for every prayer |
 

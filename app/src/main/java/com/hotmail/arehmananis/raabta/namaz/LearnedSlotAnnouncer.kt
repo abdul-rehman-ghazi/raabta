@@ -28,9 +28,10 @@ class LearnedSlotAnnouncer @Inject constructor(
     suspend fun announceNewSlots() {
         val today = LocalDate.now(clock)
         val slots = schedule.learnedSlots(today)
-        val fresh = PatternLearner.newlyLearned(slots, stores.runtime.current().announcedSlots)
+        val settings = stores.settings.current()
+        val fresh = PatternLearner.slotsToAnnounce(settings.profile, slots, stores.runtime.current().announcedSlots)
         if (fresh.isEmpty()) return
-        val occurrences = schedule.occurrencesAround(today, stores.settings.current())
+        val occurrences = schedule.occurrencesAround(today, settings)
         fresh.forEach { post(slots.getValue(it), occurrences) }
         stores.runtime.update { it.copy(announcedSlots = it.announcedSlots + fresh) }
     }

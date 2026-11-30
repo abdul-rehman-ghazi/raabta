@@ -43,7 +43,7 @@ class SettingsNamazContext @Inject constructor(
 
     private val unknownPrayerFallback = 20.minutes
 
-    override suspend fun treatsManualSilenceAsNamaz(): Boolean = settings.current().profile == Profile.MALE
+    override suspend fun treatsManualSilenceAsNamaz(): Boolean = settings.current().profile.recognisesNamazFromSilence()
 
     override suspend fun classifyInput(at: Instant): ClassifyInput {
         val current = settings.current()
@@ -51,7 +51,8 @@ class SettingsNamazContext @Inject constructor(
         val profile = current.profile
         val windows = schedule.occurrencesAround(today, current).map { PrayerOccurrences.wideWindow(it, profile) }
         val sleepActive = current.sleep.isActiveAt(LocalDateTime.ofInstant(at, clock.zone))
-        return ClassifyInput(at, windows, schedule.learnedSlots(today), sleepActive)
+        val slots = if (profile.recognisesNamazFromSilence()) schedule.learnedSlots(today) else emptyMap()
+        return ClassifyInput(at, windows, slots, sleepActive)
     }
 
     override suspend fun unmuteFor(kind: NamazKind, dayType: DayType): Duration =
@@ -88,7 +89,7 @@ class HoldingNamazActivity @Inject constructor(
     override suspend fun isActiveAt(now: Instant): Boolean {
         if (store.status() is NamazStatus.Active) return true
         val current = settings.current()
-        if (!current.profile.holdsCallsForLearnedSlots()) return false
+        if (!current.profile.recognisesNamazFromSilence()) return false
         val today = LocalDate.ofInstant(now, clock.zone)
         val input = HoldInput(schedule.learnedSlots(today), current.unmuteTimes)
         return NamazHold.activeAt(now, schedule.occurrencesAround(today, current), input) is Hold.Holding

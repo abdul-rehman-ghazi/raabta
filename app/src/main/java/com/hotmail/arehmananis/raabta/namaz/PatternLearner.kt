@@ -29,6 +29,11 @@ object PatternLearner {
             .mapValues { (slot, inliers) -> LearnedSlot(slot, median(inliers), inliers.size) }
     }
 
+    fun slotsToAnnounce(profile: Profile, slots: Map<SlotKey, LearnedSlot>, announced: Set<SlotKey>): Set<SlotKey> {
+        if (!profile.recognisesNamazFromSilence()) return emptySet()
+        return newlyLearned(slots, announced)
+    }
+
     fun newlyLearned(slots: Map<SlotKey, LearnedSlot>, announced: Set<SlotKey>): Set<SlotKey> = slots.keys - announced
 
     private fun inliers(offsets: List<Duration>): List<Duration> {
