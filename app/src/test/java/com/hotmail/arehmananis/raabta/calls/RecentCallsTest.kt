@@ -32,4 +32,16 @@ class RecentCallsTest {
 
         assertFalse(calls.isRepeat(ali.identity(), now, window))
     }
+
+    @Test
+    fun call_seconds_after_previous_call_is_repeat() {
+        val now = Instant.parse("2026-11-30T10:00:03Z")
+
+        assertTrue(calls.isRepeat(stranger, now, window))
+    }
+
+    @Test
+    fun record_at_the_same_instant_is_not_repeat() {
+        assertFalse(calls.isRepeat(stranger, tenOClock, window))
+    }
 }

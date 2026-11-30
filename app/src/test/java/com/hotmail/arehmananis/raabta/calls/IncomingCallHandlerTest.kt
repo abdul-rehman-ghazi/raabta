@@ -113,13 +113,13 @@ class IncomingCallHandlerTest {
     }
 
     @Test
-    fun same_caller_within_thirty_seconds_is_not_repeat() = runTest {
+    fun quick_redial_after_hang_up_rings_as_repeat() = runTest {
         handler.onRinging("wa:1", stranger)
         handler.onStopped("wa:1")
-        clock.advance(20.seconds)
+        clock.advance(3.seconds)
 
-        handler.onRinging("wa:2", stranger)
+        handler.onRinging("wa:1", stranger)
 
-        assertEquals(0, ringer.starts)
+        assertEquals(1, ringer.starts)
     }
 }

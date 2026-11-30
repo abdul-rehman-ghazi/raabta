@@ -134,7 +134,7 @@ else                                    -> stay silent
 ```
 
 - **Every incoming call is recorded** for the repeat check, whatever the state. Someone who calls during namaz and again just after it ends will ring the second time.
-- **One call is one call.** WhatsApp re-posts its call notification, and Android reports a ringing network call twice. These must count once, never as a repeat.
+- **One call is one call.** WhatsApp re-posts its call notification, and Android reports a ringing network call twice. These must count once, never as a repeat. This is enforced per call: a call is recorded once while it rings, and its re-posts and duplicate RINGING reports are ignored until it stops, so they never reach the repeat check. A caller who hangs up and redials at once is a new call and counts as a repeat.
 - **Caller key:** the normalised number (last 10 digits) and/or the display name. A network number is also looked up in contacts to get the name, so a WhatsApp call and a network call from the same person match. A hidden number never matches anything.
 - **Repeat window:** 1–15 minutes, default 5, across both channels.
 - **Ringing:** the default ringtone (or a picked one) on `USAGE_ALARM`, plus vibration. If the alarm volume is 0, it is raised for the ring and then restored.
