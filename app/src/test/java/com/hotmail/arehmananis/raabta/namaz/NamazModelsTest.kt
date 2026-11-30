@@ -40,4 +40,13 @@ class NamazModelsTest {
 
         assertEquals(30.minutes, minutes.forDay(DayType.WEEKEND))
     }
+
+    @Test
+    fun slot_indices_number_every_slot_once_from_zero() {
+        val slots = NamazKind.entries.flatMap { kind -> DayType.entries.map { SlotKey(kind, it) } }
+
+        val indices = slots.map(SlotKey::index).sorted()
+
+        assertEquals(slots.indices.toList(), indices)
+    }
 }

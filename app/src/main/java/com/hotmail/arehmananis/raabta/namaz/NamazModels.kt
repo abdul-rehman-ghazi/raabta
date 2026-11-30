@@ -18,7 +18,10 @@ enum class NamazKind { FAJR, DHUHR, JUMUAH, ASR, MAGHRIB, ISHA, RAMADAN_ISHA }
 enum class DayType { WEEKDAY, WEEKEND }
 
 @Serializable
-data class SlotKey(val kind: NamazKind, val dayType: DayType)
+data class SlotKey(val kind: NamazKind, val dayType: DayType) {
+    /** A small, stable number per slot; unlike hashCode it never changes between processes. */
+    val index: Int get() = kind.ordinal * DayType.entries.size + dayType.ordinal
+}
 
 @Serializable
 data class UnmuteMinutes(

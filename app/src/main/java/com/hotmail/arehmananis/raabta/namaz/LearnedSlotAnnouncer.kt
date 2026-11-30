@@ -44,7 +44,7 @@ class LearnedSlotAnnouncer @Inject constructor(
             .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
             .build()
-        postNotification(context, NotificationIds.LEARNED_BASE + slot.key.hashCode() % 1000, notification)
+        postNotification(context, NotificationIds.LEARNED_BASE + slot.key.index, notification)
     }
 
     private fun whenText(slot: LearnedSlot, occurrences: List<PrayerOccurrence>): String {
