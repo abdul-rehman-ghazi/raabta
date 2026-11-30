@@ -6,8 +6,10 @@ import android.content.IntentFilter
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.telephony.TelephonyManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 import android.media.AudioManager
+import com.hotmail.arehmananis.raabta.BuildConfig
 import com.hotmail.arehmananis.raabta.di.ApplicationScope
 import com.hotmail.arehmananis.raabta.namaz.RingerModeWatcher
 import com.hotmail.arehmananis.raabta.namaz.RingerReactions
@@ -56,19 +58,38 @@ class CallWatchService : NotificationListenerService() {
 
     // Every notification on the device arrives here, so only WhatsApp call signals get a coroutine.
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        val signal = WhatsAppCallDetector.classify(sbn.toCallNotification())
+        val callNotification = sbn.toCallNotification()
+        val signal = WhatsAppCallDetector.classify(callNotification)
         if (signal == WhatsAppCallSignal.Unrelated) return
+        logPosted(callNotification, signal)
         scope.launch { dispatch(signal) }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         if (!WhatsAppCallDetector.isWatched(sbn.packageName)) return
+        logRemoved(sbn.key)
         scope.launch { handler.onStopped(WhatsAppCallDetector.callIdFor(sbn.key)) }
     }
 
     override fun onDestroy() {
         unregisterWatchers()
         super.onDestroy()
+    }
+
+    // The caller's name is personal data, so the title is never logged.
+    private fun logPosted(notification: CallNotification, signal: WhatsAppCallSignal) {
+        if (!BuildConfig.DEBUG) return
+        Log.d(
+            LOG_TAG,
+            "posted key=${notification.key} category=${notification.category} " +
+                "callType=${notification.callStyleType} fsi=${notification.hasFullScreenIntent} " +
+                "signal=${signal::class.simpleName}",
+        )
+    }
+
+    private fun logRemoved(key: String) {
+        if (!BuildConfig.DEBUG) return
+        Log.d(LOG_TAG, "removed key=$key")
     }
 
     private suspend fun dispatch(signal: WhatsAppCallSignal) = when (signal) {
@@ -101,10 +122,23 @@ class CallWatchService : NotificationListenerService() {
     }
 }
 
+private const val LOG_TAG = "RaabtaCalls"
+
+// The platform's CallStyle extra, read by name because the Notification.EXTRA_CALL_TYPE constant needs API 31
+// and this app also runs below it.
+private const val EXTRA_CALL_TYPE = "android.callType"
+
+private fun StatusBarNotification.callStyleType(): CallStyleType {
+    val extras = notification.extras
+    val rawCallType = if (extras.containsKey(EXTRA_CALL_TYPE)) extras.getInt(EXTRA_CALL_TYPE) else null
+    return WhatsAppCallDetector.callStyleTypeFor(rawCallType)
+}
+
 private fun StatusBarNotification.toCallNotification() = CallNotification(
     packageName = packageName,
     key = key,
     category = notification.category.orEmpty(),
     title = notification.extras.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty(),
     hasFullScreenIntent = notification.fullScreenIntent != null,
+    callStyleType = callStyleType(),
 )
