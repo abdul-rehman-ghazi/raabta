@@ -48,3 +48,27 @@ fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
         }
     }
 }
+
+@Composable
+fun MinutesStepper(label: String, minutes: Long, range: LongRange, step: Long, onChange: (Long) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(label, modifier = Modifier.weight(1f))
+        TextButton(onClick = { onChange((minutes - step).coerceIn(range)) }) { Text("−") }
+        Text("$minutes min")
+        TextButton(onClick = { onChange((minutes + step).coerceIn(range)) }) { Text("+") }
+    }
+}
+
+@Composable
+fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        Text(label, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
