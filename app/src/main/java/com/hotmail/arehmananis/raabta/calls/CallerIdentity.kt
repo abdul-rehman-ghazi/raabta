@@ -43,6 +43,8 @@ object CallerKeys {
         return CallerIdentity(setOf(fromNumber(rawNumber)) + nameKeys)
     }
 
+    fun isPhoneNumber(rawNumber: String): Boolean = hasEnoughDigits(rawNumber)
+
     private fun looksLikeNumber(text: String): Boolean =
         phoneLikeTitle.matches(text) && hasEnoughDigits(text)
 
