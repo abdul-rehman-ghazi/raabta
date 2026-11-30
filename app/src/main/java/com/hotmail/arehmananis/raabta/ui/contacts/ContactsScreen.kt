@@ -37,6 +37,7 @@ import androidx.lifecycle.viewModelScope
 import com.hotmail.arehmananis.raabta.calls.ChosenContact
 import com.hotmail.arehmananis.raabta.calls.withAdded
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
+import com.hotmail.arehmananis.raabta.system.launchOrExplain
 import com.hotmail.arehmananis.raabta.ui.GroupPosition
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
@@ -76,7 +77,7 @@ fun ContactsScreen(back: () -> Unit, viewModel: ContactsViewModel = hiltViewMode
     }
     RaabtaScaffold(title = "Chosen contacts", back = back) {
         Text("These people ring through even when the phone is silent, on WhatsApp and normal calls.")
-        Button(onClick = { pick.launch(null) }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        Button(onClick = { pick.launchOrExplain(null, context, "This phone has no contacts picker.") }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text("Add from contacts")

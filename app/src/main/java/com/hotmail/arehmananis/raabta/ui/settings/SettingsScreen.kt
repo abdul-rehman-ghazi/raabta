@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -42,6 +43,7 @@ import com.hotmail.arehmananis.raabta.storage.AppSettings
 import com.hotmail.arehmananis.raabta.storage.ReminderDelay
 import com.hotmail.arehmananis.raabta.storage.RingtoneChoice
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
+import com.hotmail.arehmananis.raabta.system.launchOrExplain
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
 import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
@@ -141,6 +143,7 @@ private fun reminderLabel(delay: ReminderDelay): String = when (delay) {
 
 @Composable
 private fun RingtoneSection(current: RingtoneChoice, testRing: () -> Unit, choose: (RingtoneChoice) -> Unit) {
+    val context = LocalContext.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
         @Suppress("DEPRECATION")
@@ -151,10 +154,12 @@ private fun RingtoneSection(current: RingtoneChoice, testRing: () -> Unit, choos
         Text(if (current is RingtoneChoice.Picked) "Custom ringtone" else "Phone's default ringtone")
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilledTonalButton(onClick = {
-                picker.launch(
+                picker.launchOrExplain(
                     Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
                         .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
                         .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true),
+                    context,
+                    "This phone has no ringtone picker.",
                 )
             }, modifier = Modifier.weight(1f)) { Text("Choose ringtone") }
             OutlinedButton(onClick = testRing, modifier = Modifier.weight(1f)) {
