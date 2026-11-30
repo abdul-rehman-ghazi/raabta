@@ -12,7 +12,7 @@ import com.hotmail.arehmananis.raabta.storage.AppSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-data class SetupStatus(val missing: List<SetupItem>, val alarmsBlockedByDnd: Boolean)
+data class SetupStatus(val missing: List<SetupItem>, val optional: List<SetupItem>, val alarmsBlockedByDnd: Boolean)
 
 class PermissionAudit @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -20,8 +20,14 @@ class PermissionAudit @Inject constructor(
 ) {
     private val notificationManager = context.getSystemService(NotificationManager::class.java)
 
-    fun status(settings: AppSettings): SetupStatus =
-        SetupStatus(requiredItems(granted(settings)), alarmsBlockedByDnd())
+    fun status(settings: AppSettings): SetupStatus {
+        val granted = granted(settings)
+        return SetupStatus(
+            missing = requiredItems(granted, settings.profile),
+            optional = optionalItems(granted, settings.profile),
+            alarmsBlockedByDnd = alarmsBlockedByDnd(),
+        )
+    }
 
     private fun granted(settings: AppSettings): Set<SetupItem> = buildSet {
         if (context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)) add(SetupItem.NOTIFICATION_ACCESS)

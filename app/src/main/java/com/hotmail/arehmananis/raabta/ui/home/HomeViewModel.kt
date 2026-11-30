@@ -11,6 +11,7 @@ import com.hotmail.arehmananis.raabta.namaz.NamazStatus
 import com.hotmail.arehmananis.raabta.namaz.PrayerSchedule
 import com.hotmail.arehmananis.raabta.namaz.RingerReactions
 import com.hotmail.arehmananis.raabta.namaz.NamazSession
+import com.hotmail.arehmananis.raabta.namaz.needsPrayerLocation
 import com.hotmail.arehmananis.raabta.namaz.recognisesNamazFromSilence
 import com.hotmail.arehmananis.raabta.namaz.label
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
@@ -182,13 +183,17 @@ class HomeViewModel @Inject constructor(
 
     private fun warnings(missingCount: Int, alarmsBlocked: Boolean, settings: AppSettings, runtime: RuntimeState) = buildList {
         if (missingCount > 0) add("$missingCount setup item(s) still need your attention.")
-        if (settings.prayer.location == LocationSetting.NotSet) add("Prayer location not set — only the Namaz button works.")
+        if (warnsAboutMissingLocation(settings)) add("Prayer location not set — only the Namaz button works.")
         if (alarmsBlocked) add("Ring-through may be blocked by Do Not Disturb.")
         if (!services.health.connected) add("Call watching not connected.")
     }
 
     private fun localTime(at: Instant): LocalTime = LocalTime.ofInstant(at, clock.zone).withSecond(0).withNano(0)
 }
+
+/** Female works without a location (the button falls back), so only Male is warned. */
+internal fun warnsAboutMissingLocation(settings: AppSettings): Boolean =
+    settings.profile.needsPrayerLocation() && settings.prayer.location == LocationSetting.NotSet
 
 class HomeStores @Inject constructor(val settings: SettingsRepository, val runtime: RuntimeRepository)
 

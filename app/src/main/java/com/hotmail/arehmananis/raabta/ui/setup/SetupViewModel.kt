@@ -14,7 +14,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-data class SetupUiState(val profile: Profile = Profile.MALE, val missing: List<SetupItem> = SetupItem.entries)
+data class SetupUiState(
+    val profile: Profile = Profile.MALE,
+    val missing: List<SetupItem> = SetupItem.entries,
+    val optional: List<SetupItem> = emptyList(),
+)
 
 @HiltViewModel
 class SetupViewModel @Inject constructor(
@@ -27,7 +31,8 @@ class SetupViewModel @Inject constructor(
 
     fun refresh() = viewModelScope.launch {
         val current = settings.current()
-        mutableState.value = SetupUiState(current.profile, audit.status(current).missing)
+        val status = audit.status(current)
+        mutableState.value = SetupUiState(current.profile, status.missing, status.optional)
     }
 
     fun chooseProfile(profile: Profile) = viewModelScope.launch {

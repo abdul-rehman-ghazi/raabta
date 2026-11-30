@@ -30,7 +30,6 @@ sealed interface UnmuteOutcome {
 class NamazController(private val ports: NamazPorts, private val clock: Clock) {
 
     private val lock = Mutex()
-    private val buttonFallback = 20.minutes
     // Android 17 blocks audio and volume calls made while handling BOOT_COMPLETED, so the unmute waits a moment.
     private val afterBootDelay = 5.seconds
     private val unmuteRetry = 1.minutes
@@ -58,7 +57,7 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
         val observation = record(input)
         val classification = NamazClassifier.classify(input)
         if (classification is Classification.Namaz) return@withLock start(sessionFor(classification.occurrence, from, now, observation))
-        start(NamazSession(SessionPrayer.Unmatched, from, now.plus(buttonFallback.toJavaDuration()), observation))
+        start(NamazSession(SessionPrayer.Unmatched, from, now.plus(ports.context.unmatchedButtonLength().toJavaDuration()), observation))
     }
 
     suspend fun extendBy(extra: Duration) = whenActive { session ->

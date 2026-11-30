@@ -157,6 +157,7 @@ Chosen during setup and changeable in settings. My reading of the owner's "for f
 | Where | Mosque, in jamaat | Home, no jamaat |
 | Wide detection window for each prayer | 15 min before to 90 min after the calculated start (capped at the next prayer's start) | None: a manual silence is never namaz (owner, 2026-11-30). The Namaz button and tile still work. The wide window is still used to match the Namaz button's prayer for its unmute minutes. |
 | Friday Dhuhr | Jumu'ah, with its own X | Normal Dhuhr |
+| Location | Required (without it only the Namaz button works, for 20 min) | Optional (it only names the prayer for the Namaz button; without it the button silences for 15 min) |
 | Default X (minutes) | Fajr 20, Dhuhr 25, Asr 20, Maghrib 15, Isha 25, Jumu'ah 50 | 15 for every prayer |
 
 Every X can be changed per prayer, with separate weekday and weekend values (both start at the defaults above).
@@ -176,7 +177,7 @@ With the Female profile, a manual silence is always ordinary (8.7).
 3. If several prayers match, take the one whose window centre is nearest *t*.
 4. If one matches, this is a **namaz silence** for that prayer. Otherwise it's an ordinary silence (8.7).
 
-The Namaz button always counts as namaz. It uses the matched prayer's X, or 20 min if no prayer matches.
+The Namaz button always counts as namaz. It uses the matched prayer's X, or a fallback if no prayer matches (for example, no location is set): 20 min for Male, 15 min for Female.
 
 **During a namaz silence:**
 - The state is Namaz, so nothing rings through.
@@ -210,7 +211,7 @@ If the ringer is **already** Silent or Vibrate (no fresh silence to trigger 8.5)
 - **Learned slot** for (prayer, day type): it needs at least **3** valid observations in the last **28 days** whose offsets lie within a **15-minute** spread of their median. The slot's typical offset is that median. Any outliers (meetings) are ignored.
 - **When a slot is first learned**, a one-time notification says "Learned: Asr on weekdays, about 16:05". From then on the slot narrows detection. The namaz screen lists learned slots, and each can be reset.
 - Observations older than 28 days are deleted.
-- **Prayer times:** Adhan, with Karachi method and Hanafi Asr by default (both changeable). Location comes from a one-time coarse fix or a city picked from a bundled list, and is cached. **No background location.** When the timezone changes, the app asks "Looks like you've travelled. Update prayer location?". Until a location is set, only the Namaz button works, and the home screen says so.
+- **Prayer times:** Adhan, with Karachi method and Hanafi Asr by default (both changeable). Location comes from a one-time coarse fix or a city picked from a bundled list, and is cached. **No background location.** When the timezone changes, the app asks "Looks like you've travelled. Update prayer location?". Male: until a location is set, only the Namaz button works (with the 20-minute fallback), and the home screen says so. Female: the location is optional, because a manual silence is never namaz for her. It only lets the Namaz button, tile and widget name the prayer. Without it the button silences for 15 minutes, setup lists it as optional after the required items, and the home screen doesn't warn.
 
 ### 8.7 Ordinary silence reminder
 
@@ -242,7 +243,7 @@ For a silence that isn't namaz (including after "Keep silent"):
 └───────────────────────────────────┘
 ```
 
-- **Setup:** profile (Male or Female), then a permissions checklist: Notification access with the restricted-settings note, DND access, phone and call log, contacts, notifications, exact alarms, battery optimisation, maker-specific auto-start, and location (one time). Home keeps showing anything that's missing, plus "call watching not connected" if the listener is down.
+- **Setup:** profile (Male or Female), then a permissions checklist: Notification access with the restricted-settings note, DND access, phone and call log, contacts, notifications, exact alarms, battery optimisation, maker-specific auto-start, and location (one time; required for Male, optional for Female). Home keeps showing anything that's missing, plus "call watching not connected" if the listener is down.
 - **Chosen contacts:** add from the system contact picker; swipe to remove.
 - **Namaz & unmute times:** location, calculation method, Asr method, weekend days, Ramadan (Auto/On/Off), today's prayer times. For each prayer, X minutes for weekdays and for weekends, plus the Ramadan Isha X. Learned slots, each with a reset.
 - **Sleep schedule:** start, end, days, and the two switches.
