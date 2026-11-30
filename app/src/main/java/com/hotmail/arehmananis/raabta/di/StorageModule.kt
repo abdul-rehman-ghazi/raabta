@@ -1,0 +1,47 @@
+package com.hotmail.arehmananis.raabta.di
+
+import android.content.Context
+import androidx.datastore.core.DataStoreFactory
+import androidx.datastore.dataStoreFile
+import androidx.room.Room
+import com.hotmail.arehmananis.raabta.storage.CallHistoryRepository
+import com.hotmail.arehmananis.raabta.storage.ObservationRepository
+import com.hotmail.arehmananis.raabta.storage.RaabtaDatabase
+import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
+import com.hotmail.arehmananis.raabta.storage.RuntimeSerializer
+import com.hotmail.arehmananis.raabta.storage.SettingsRepository
+import com.hotmail.arehmananis.raabta.storage.SettingsSerializer
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object StorageModule {
+
+    @Provides
+    @Singleton
+    fun settingsRepository(@ApplicationContext context: Context): SettingsRepository =
+        SettingsRepository(DataStoreFactory.create(SettingsSerializer) { context.dataStoreFile("settings.json") })
+
+    @Provides
+    @Singleton
+    fun runtimeRepository(@ApplicationContext context: Context): RuntimeRepository =
+        RuntimeRepository(DataStoreFactory.create(RuntimeSerializer) { context.dataStoreFile("runtime.json") })
+
+    @Provides
+    @Singleton
+    fun database(@ApplicationContext context: Context): RaabtaDatabase =
+        Room.databaseBuilder(context, RaabtaDatabase::class.java, "raabta.db").build()
+
+    @Provides
+    @Singleton
+    fun callHistory(database: RaabtaDatabase) = CallHistoryRepository(database.callRecordDao())
+
+    @Provides
+    @Singleton
+    fun observations(database: RaabtaDatabase) = ObservationRepository(database.observationDao())
+}

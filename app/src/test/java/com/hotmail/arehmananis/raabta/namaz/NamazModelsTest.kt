@@ -1,0 +1,43 @@
+package com.hotmail.arehmananis.raabta.namaz
+
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.time.Duration.Companion.minutes
+import org.junit.Test
+
+class NamazModelsTest {
+
+    @Test
+    fun male_defaults_match_spec() {
+        val weekdayMinutes = defaultUnmuteTimes(Profile.MALE).mapValues { it.value.weekday.inWholeMinutes }
+
+        val expected = mapOf(
+            NamazKind.FAJR to 20L, NamazKind.DHUHR to 25L, NamazKind.JUMUAH to 50L, NamazKind.ASR to 20L,
+            NamazKind.MAGHRIB to 15L, NamazKind.ISHA to 25L, NamazKind.RAMADAN_ISHA to 90L,
+        )
+        assertEquals(expected, weekdayMinutes)
+    }
+
+    @Test
+    fun female_defaults_match_spec() {
+        val weekendMinutes = defaultUnmuteTimes(Profile.FEMALE).mapValues { it.value.weekend.inWholeMinutes }
+
+        val expected = mapOf(
+            NamazKind.FAJR to 15L, NamazKind.DHUHR to 15L, NamazKind.ASR to 15L,
+            NamazKind.MAGHRIB to 15L, NamazKind.ISHA to 15L, NamazKind.RAMADAN_ISHA to 60L,
+        )
+        assertEquals(expected, weekendMinutes)
+    }
+
+    @Test
+    fun female_has_no_jumuah() {
+        assertFalse(NamazKind.JUMUAH in defaultUnmuteTimes(Profile.FEMALE))
+    }
+
+    @Test
+    fun unmute_minutes_pick_day_type() {
+        val minutes = UnmuteMinutes(weekday = 20.minutes, weekend = 30.minutes)
+
+        assertEquals(30.minutes, minutes.forDay(DayType.WEEKEND))
+    }
+}
