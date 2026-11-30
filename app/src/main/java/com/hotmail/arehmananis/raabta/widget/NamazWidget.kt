@@ -11,6 +11,8 @@ import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -18,8 +20,6 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Row
@@ -27,6 +27,8 @@ import androidx.glance.layout.RowScope
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -38,11 +40,12 @@ class NamazWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entryPoint = widgetEntryPoint(context)
-        val initialContent = widgetContent(entryPoint.runtime().current(), entryPoint.clock().zone)
+        val zone = entryPoint.clock().zone
+        val initialContent = widgetContent(entryPoint.runtime().current(), zone)
         provideContent {
             // Glance keeps one composition alive per widget and does not re-run provideGlance on updateAll, so the
             // content has to be observed here or a live widget would keep showing its first state.
-            val content by remember { entryPoint.runtime().widgetContentFlow(entryPoint.clock().zone) }.collectAsState(initialContent)
+            val content by remember { entryPoint.runtime().widgetContentFlow(zone) }.collectAsState(initialContent)
             GlanceTheme(colors = RaabtaWidgetColors) { WidgetBody(content) }
         }
     }
@@ -95,7 +98,9 @@ private fun ActionButton(content: WidgetContent) {
         modifier = GlanceModifier
             .background(colors.background)
             .cornerRadius(20.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
+            // 14dp plus the 20dp label line reaches the 48dp minimum touch target.
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+            .semantics { contentDescription = content.action.label() }
             .clickable(actionRunCallback<ToggleNamazAction>()),
         verticalAlignment = Alignment.CenterVertically,
     ) {
