@@ -10,7 +10,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val BrandLight = lightColorScheme(
+// Gold `secondary` on brand green is ~4.4:1; this lighter gold reaches ~6:1 for small text on `primary` in light theme.
+internal val GoldTextOnBrandGreen = Color(0xFFF2C75C)
+
+internal val BrandLight = lightColorScheme(
     primary = Color(0xFF0E4D3C),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFDCEFE5),
