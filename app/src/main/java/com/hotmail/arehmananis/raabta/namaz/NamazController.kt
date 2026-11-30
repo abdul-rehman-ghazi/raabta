@@ -55,7 +55,7 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
         setRinger(RingerMode.SILENT, now)
         val input = ports.context.classifyInput(now)
         val observation = record(input)
-        val classification = NamazClassifier.classify(input)
+        val classification = NamazClassifier.classifyButtonPress(input)
         if (classification is Classification.Namaz) return@withLock start(sessionFor(classification.occurrence, from, now, observation))
         start(NamazSession(SessionPrayer.Unmatched, from, now.plus(ports.context.unmatchedButtonLength().toJavaDuration()), observation))
     }

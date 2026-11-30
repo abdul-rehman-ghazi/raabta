@@ -155,7 +155,7 @@ Chosen during setup and changeable in settings. My reading of the owner's "for f
 | | Male | Female |
 |---|---|---|
 | Where | Mosque, in jamaat | Home, no jamaat |
-| Wide detection window for each prayer | 15 min before to 90 min after the calculated start (capped at the next prayer's start) | None: a manual silence is never namaz (owner, 2026-11-30). The Namaz button and tile still work. The wide window is still used to match the Namaz button's prayer for its unmute minutes. |
+| Wide detection window for each prayer | 15 min before to 90 min after the calculated start (capped at the next prayer's start) | None: a manual silence is never namaz (owner, 2026-11-30). The Namaz button and tile still work. The wide window is still the first match for the Namaz button's prayer (its unmute minutes); after it, the button takes the prayer whose time it is (see section 8.5). |
 | Friday Dhuhr | Jumu'ah, with its own X | Normal Dhuhr |
 | Location | Required (without it only the Namaz button works, for 20 min) | Optional (it only names the prayer for the Namaz button; without it the button silences for 15 min) |
 | Default X (minutes) | Fajr 20, Dhuhr 25, Asr 20, Maghrib 15, Isha 25, Jumu'ah 50 | 15 for every prayer |
@@ -177,7 +177,11 @@ With the Female profile, a manual silence is always ordinary (8.7).
 3. If several prayers match, take the one whose window centre is nearest *t*.
 4. If one matches, this is a **namaz silence** for that prayer. Otherwise it's an ordinary silence (8.7).
 
-The Namaz button always counts as namaz. It uses the matched prayer's X, or a fallback if no prayer matches (for example, no location is set): 20 min for Male, 15 min for Female.
+The Namaz button always counts as namaz. It picks its prayer in this order, and uses that prayer's X:
+
+1. The matching above (wide window, learned slot, sleep-window rule).
+2. Otherwise, **the prayer whose time it is**: the one with start <= *t* < its cap (the next prayer's start, sunrise for Fajr, Isha + 6 h for Isha; the latest start wins if two overlap). The sleep-window rule does not apply, because the button is the owner's explicit intent. So a button press at 22:25 is Isha even though the Isha window ended long before. Observations still use the wide window only.
+3. Otherwise a fallback, only when no prayer time applies (no location is set, or it is between sunrise and Dhuhr): 20 min for Male, 15 min for Female.
 
 **During a namaz silence:**
 - The state is Namaz, so nothing rings through.
@@ -255,7 +259,7 @@ For a silence that isn't namaz (including after "Keep silent"):
   - the ring decision for every state and caller;
   - repeat-window edges and call dedupe;
   - caller-key normalisation;
-  - namaz classification: wide windows per profile, learned slots, the sleep-window rule, nearest-centre tie-break, weekday/weekend, Jumu'ah;
+  - namaz classification: wide windows per profile, learned slots, the sleep-window rule, nearest-centre tie-break, weekday/weekend, Jumu'ah, and the Namaz button's current-prayer fallback;
   - the already-silent hold (learned slots only), and Ramadan detection with the Ramadan Isha X;
   - learning: the 3-in-28-days rule, the 15-min spread, outliers, the negative signal;
   - unmute timing and the restore target;

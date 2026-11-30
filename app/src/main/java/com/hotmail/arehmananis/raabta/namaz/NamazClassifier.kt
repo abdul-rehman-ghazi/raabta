@@ -39,6 +39,21 @@ object NamazClassifier {
         return Classification.Namaz(nearest.occurrence)
     }
 
+    /**
+     * The button is the owner's explicit intent, so after the detection windows it falls back to the prayer whose
+     * time it is (Isha lasts until Fajr), and the sleep filter does not apply.
+     */
+    fun classifyButtonPress(input: ClassifyInput): Classification {
+        val byWindow = classify(input)
+        if (byWindow is Classification.Namaz) return byWindow
+        val current = input.wideWindows
+            .map { it.occurrence }
+            .filter { input.at >= it.start && input.at < it.cap }
+            .maxByOrNull { it.start }
+            ?: return Classification.Ordinary
+        return Classification.Namaz(current)
+    }
+
     /** What to learn from a silence: bedtime silences are never evidence of namaz, except at Fajr. */
     fun observationFor(input: ClassifyInput): ObservationMatch {
         val match = observationFor(input.at, input.wideWindows)

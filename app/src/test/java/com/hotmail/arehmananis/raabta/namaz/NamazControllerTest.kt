@@ -9,6 +9,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.toJavaDuration
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -178,6 +179,30 @@ class NamazControllerTest {
         val outcome = controller.startFromButton()
 
         assertEquals(RingerMode.SILENT to SessionPrayer.Known(NamazKind.ASR, DayType.WEEKDAY), ringer.current to outcome.session.prayer)
+    }
+
+    @Test
+    fun late_isha_button_uses_isha_unmute_minutes() = runTest {
+        context.windows = maleWindows(occurrence(NamazKind.ISHA, start = "19:40", cap = "23:59"))
+        clock.now = at("22:25")
+
+        val outcome = controller.startFromButton()
+
+        val ishaMinutes = defaultUnmuteTimes(Profile.MALE).getValue(NamazKind.ISHA).forDay(DayType.WEEKDAY)
+        assertEquals(
+            SessionPrayer.Known(NamazKind.ISHA, DayType.WEEKDAY) to at("22:25").plus(ishaMinutes.toJavaDuration()),
+            outcome.session.prayer to outcome.session.endsAt,
+        )
+    }
+
+    @Test
+    fun late_isha_button_records_no_observation() = runTest {
+        context.windows = maleWindows(occurrence(NamazKind.ISHA, start = "19:40", cap = "23:59"))
+        clock.now = at("22:25")
+
+        controller.startFromButton()
+
+        assertTrue(log.recorded.isEmpty())
     }
 
     @Test
