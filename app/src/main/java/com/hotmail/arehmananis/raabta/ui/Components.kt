@@ -5,14 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +57,8 @@ import androidx.compose.ui.unit.dp
 private val OuterCornerRadius = 24.dp
 private val InnerCornerRadius = 6.dp
 private val NavRowGap = 3.dp
+// Narrow enough that four options still fit one line on a small phone; the row grows to the tallest label when one wraps.
+private val ChoiceContentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
 
 @Composable
 fun GroupPosition.shape(): Shape = when (this) {
@@ -176,15 +182,16 @@ private fun NavTrailing(badge: String) {
 @Composable
 fun <T> ChoiceGroup(options: List<T>, selected: T, label: (T) -> String, choose: (T) -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         options.forEachIndexed { index, option ->
             ToggleButton(
                 checked = option == selected,
                 onCheckedChange = { if (option != selected) choose(option) },
-                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+                modifier = Modifier.weight(1f).fillMaxHeight().semantics { role = Role.RadioButton },
                 shapes = connectedShapes(index, options.size),
+                contentPadding = ChoiceContentPadding,
             ) {
                 Text(label(option))
             }

@@ -6,9 +6,18 @@ import android.media.RingtoneManager
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -33,6 +42,7 @@ import com.hotmail.arehmananis.raabta.storage.AppSettings
 import com.hotmail.arehmananis.raabta.storage.ReminderDelay
 import com.hotmail.arehmananis.raabta.storage.RingtoneChoice
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
+import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -98,11 +108,7 @@ private fun RepeatWindowSection(saved: Duration, save: (Duration) -> Unit) {
 private fun ProfileSection(profile: Profile, switchTo: (Profile) -> Unit) {
     var pending by remember { mutableStateOf<Profile?>(null) }
     SectionCard("Profile") {
-        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-            Profile.entries.forEach { option ->
-                FilterChip(selected = option == profile, onClick = { if (option != profile) pending = option }, label = { Text(profileLabel(option)) })
-            }
-        }
+        ChoiceGroup(Profile.entries, profile, ::profileLabel) { pending = it }
     }
     val target = pending ?: return
     AlertDialog(
@@ -123,11 +129,7 @@ private fun profileLabel(profile: Profile) = when (profile) {
 private fun ReminderSection(current: ReminderDelay, choose: (ReminderDelay) -> Unit) {
     val options = listOf(ReminderDelay.Off) + listOf(30, 60, 120).map { ReminderDelay.After(it.minutes) }
     SectionCard("Remind me when silent for") {
-        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-            options.forEach { option ->
-                FilterChip(selected = option == current, onClick = { choose(option) }, label = { Text(reminderLabel(option)) })
-            }
-        }
+        ChoiceGroup(options, current, ::reminderLabel, choose)
     }
 }
 
@@ -146,13 +148,19 @@ private fun RingtoneSection(current: RingtoneChoice, testRing: () -> Unit, choos
     }
     SectionCard("Ring-through sound") {
         Text(if (current is RingtoneChoice.Picked) "Custom ringtone" else "Phone's default ringtone")
-        OutlinedButton(onClick = {
-            picker.launch(
-                Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                    .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
-                    .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true),
-            )
-        }, modifier = Modifier.fillMaxWidth()) { Text("Choose ringtone") }
-        OutlinedButton(onClick = testRing, modifier = Modifier.fillMaxWidth()) { Text("Test ring (5 s)") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(onClick = {
+                picker.launch(
+                    Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_RINGTONE)
+                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true),
+                )
+            }, modifier = Modifier.weight(1f)) { Text("Choose ringtone") }
+            OutlinedButton(onClick = testRing, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text("Test ring (5 s)")
+            }
+        }
     }
 }
