@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run app on device",
+      "detail": "Install the debug build on every connected phone or emulator and open it",
+      "type": "shell",
+      "command": "./gradlew installDebug && ADB=\"$HOME/Library/Android/sdk/platform-tools/adb\" && for serial in $(\"$ADB\" devices | awk 'NR>1 && $2==\"device\" {print $1}'); do \"$ADB\" -s \"$serial\" shell am start -n com.hotmail.arehmananis.raabta/.ui.MainActivity; done",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Unit tests",
+      "type": "shell",
+      "command": "./gradlew testDebugUnitTest",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build release APK",
+      "detail": "Signed with keystore.properties; output in app/build/outputs/apk/release",
+      "type": "shell",
+      "command": "./gradlew assembleRelease",
+      "group": "build",
+      "problemMatcher": []
+    }
+  ]
+}
