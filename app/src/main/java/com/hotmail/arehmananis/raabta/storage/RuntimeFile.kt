@@ -12,7 +12,8 @@ private const val RUNTIME_FILE = "runtime.json"
  * readable (before the first unlock it looks absent, so nothing is moved then).
  */
 fun deviceProtectedRuntimeFile(context: Context): File {
-    val target = context.createDeviceProtectedStorageContext().dataStoreFile(RUNTIME_FILE)
+    // Not dataStoreFile(): it resolves against applicationContext, which is credential storage again.
+    val target = File(context.createDeviceProtectedStorageContext().filesDir, "datastore/$RUNTIME_FILE")
     val legacy = context.dataStoreFile(RUNTIME_FILE)
     if (!target.exists() && legacy.exists()) move(legacy, target)
     return target
