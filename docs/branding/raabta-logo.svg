@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">
+  <!-- 108x108 matches Android's adaptive-icon canvas; artwork stays inside the 66dp safe circle. -->
+  <defs>
+    <mask id="crescent-cut">
+      <rect width="108" height="108" fill="#fff"/>
+      <circle cx="60" cy="50" r="26" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="108" height="108" fill="#0E4D3C"/>
+  <g fill="#D4A73A" stroke="#D4A73A">
+    <circle cx="50" cy="54" r="30" mask="url(#crescent-cut)" stroke="none"/>
+    <circle cx="59" cy="38.5" r="1.8" stroke="none"/>
+    <path d="M59 40c-6 0-10 4.5-10 10.5v6.5l-3 4h26l-3-4v-6.5c0-6-4-10.5-10-10.5z" stroke="none"/>
+    <circle cx="59" cy="64.5" r="2.6" stroke="none"/>
+    <path d="M71.3 42.4A15 15 0 0 1 71.3 59.6" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M75.4 39.5A20 20 0 0 1 75.4 62.5" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

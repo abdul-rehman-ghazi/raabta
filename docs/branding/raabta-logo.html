@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raabta Logo</title>
+<style>
+  :root {
+    --green: #0E4D3C; --green-dark: #08261E; --gold: #D4A73A;
+    --bg: #F6F4EE; --card: #FFFFFF; --text: #1C2421; --muted: #5E6B66; --line: #E2DED3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111715; --card: #1A2320; --text: #EDEAE2; --muted: #9AA7A1; --line: #2A3531; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 14px; }
+  p.lead { color: var(--muted); margin: 0 0 28px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .row { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  .caption { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  svg.icon { display: block; }
+  .mask-circle { border-radius: 50%; overflow: hidden; }
+  .mask-squircle { border-radius: 28%; overflow: hidden; }
+  .mask-square { border-radius: 12%; overflow: hidden; }
+  .wordmark { display: flex; align-items: center; gap: 14px; }
+  .wordmark b { font-size: 34px; letter-spacing: .5px; }
+  .wordmark span { font-size: 28px; color: var(--gold); font-family: "Noto Nastaliq Urdu", "Geeza Pro", serif; }
+  .themed { background: #DDE7E1; border-radius: 50%; }
+  .phone { width: 220px; height: 440px; border-radius: 34px; border: 8px solid #222; background: var(--green);
+           display: grid; place-items: center; position: relative; overflow: hidden; margin: 0 auto; }
+  .phone.dark { background: var(--green-dark); }
+  button { font: inherit; border: 1px solid var(--line); background: var(--card); color: var(--text);
+           padding: 8px 16px; border-radius: 999px; cursor: pointer; margin-top: 14px; }
+  /* Splash timeline, 800 ms in total. */
+  .play .crescent { animation: sweep 450ms cubic-bezier(.2,.8,.2,1) both; transform-origin: 54px 54px; }
+  .play .slash    { animation: unslash 300ms 300ms ease-in both; transform-origin: 59px 52px; }
+  .play .arc1     { animation: pulse 250ms 550ms ease-out both; transform-origin: 59px 51px; }
+  .play .arc2     { animation: pulse 250ms 620ms ease-out both; transform-origin: 59px 51px; }
+  @keyframes sweep   { from { transform: rotate(-200deg) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes unslash { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.4); } }
+  @keyframes pulse   { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: scale(1); } }
+  .static .slash { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Raabta</h1>
+  <p class="lead">Crescent moon around a bell, with sound arcs: <em>silent, but reachable</em>. Gold #D4A73A on green #0E4D3C.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Launcher icon (adaptive shapes)</h2>
+      <div class="row">
+        <div><div class="mask-circle"><svg class="icon static" width="96" height="96" viewBox="0 0 108 108"><use href="#logo"/></svg></div><div class="caption">Circle</div></div>
+        <div><div class="mask-squircle"><svg class="icon static" width="96" height="96" viewBox="0 0 108 108"><use href="#logo"/></svg></div><div class="caption">Squircle</div></div>
+        <div><div class="mask-square"><svg class="icon static" width="96" height="96" viewBox="0 0 108 108"><use href="#logo"/></svg></div><div class="caption">Rounded square</div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Themed icon (Android 13+ monochrome)</h2>
+      <div class="row">
+        <svg class="themed" width="96" height="96" viewBox="0 0 108 108"><use href="#mark" style="--mark:#2E4A3F"/></svg>
+        <svg class="themed" width="96" height="96" viewBox="0 0 108 108" style="background:#2E3A35"><use href="#mark" style="--mark:#CFE3D8"/></svg>
+      </div>
+      <div class="caption">Single colour; the system tints it to match the wallpaper.</div>
+    </section>
+
+    <section class="card">
+      <h2>Wordmark</h2>
+      <div class="wordmark">
+        <div class="mask-squircle"><svg class="icon static" width="56" height="56" viewBox="0 0 108 108"><use href="#logo"/></svg></div>
+        <b>Raabta</b><span>رابطہ</span>
+      </div>
+      <div class="caption">"Connection": you stay reachable, even on silent.</div>
+    </section>
+  </div>
+
+  <h2 style="margin-top:28px">Splash animation (~800 ms)</h2>
+  <div class="grid">
+    <section class="card">
+      <div class="phone"><svg id="splash-light" class="icon play" width="150" height="150" viewBox="0 0 108 108"></svg></div>
+      <div class="caption" style="text-align:center">Light theme</div>
+    </section>
+    <section class="card">
+      <div class="phone dark"><svg id="splash-dark" class="icon play" width="150" height="150" viewBox="0 0 108 108"></svg></div>
+      <div class="caption" style="text-align:center">Dark theme</div>
+    </section>
+    <section class="card">
+      <h2>Sequence</h2>
+      <ol>
+        <li>0 ms: bell appears with a mute slash</li>
+        <li>0–450 ms: crescent sweeps around the bell</li>
+        <li>300–600 ms: slash fades away</li>
+        <li>550–800 ms: two sound arcs pulse out</li>
+      </ol>
+      <div class="caption">Built with the androidx SplashScreen API as an animated vector drawable. Android 8–11 show the static icon.</div>
+      <button id="replay">Replay</button>
+    </section>
+  </div>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <mask id="cut">
+      <rect width="108" height="108" fill="#fff"/>
+      <circle cx="60" cy="50" r="26" fill="#000"/>
+    </mask>
+    <g id="mark" style="fill: var(--mark, #D4A73A); stroke: var(--mark, #D4A73A)">
+      <circle cx="50" cy="54" r="30" mask="url(#cut)" stroke="none"/>
+      <circle cx="59" cy="38.5" r="1.8" stroke="none"/>
+      <path d="M59 40c-6 0-10 4.5-10 10.5v6.5l-3 4h26l-3-4v-6.5c0-6-4-10.5-10-10.5z" stroke="none"/>
+      <circle cx="59" cy="64.5" r="2.6" stroke="none"/>
+      <path d="M71.3 42.4A15 15 0 0 1 71.3 59.6" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M75.4 39.5A20 20 0 0 1 75.4 62.5" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+    <g id="logo">
+      <rect width="108" height="108" fill="#0E4D3C"/>
+      <use href="#mark"/>
+    </g>
+    <g id="mark-anim" fill="#D4A73A" stroke="#D4A73A">
+      <circle class="crescent" cx="50" cy="54" r="30" mask="url(#cut)" stroke="none"/>
+      <circle cx="59" cy="38.5" r="1.8" stroke="none"/>
+      <path d="M59 40c-6 0-10 4.5-10 10.5v6.5l-3 4h26l-3-4v-6.5c0-6-4-10.5-10-10.5z" stroke="none"/>
+      <circle cx="59" cy="64.5" r="2.6" stroke="none"/>
+      <path class="arc1" d="M71.3 42.4A15 15 0 0 1 71.3 59.6" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+      <path class="arc2" d="M75.4 39.5A20 20 0 0 1 75.4 62.5" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+      <line class="slash" x1="45" y1="38" x2="73" y2="66" stroke-width="3" stroke-linecap="round" style="paint-order:stroke"/>
+    </g>
+  </defs>
+</svg>
+
+<script>
+  const anim = document.getElementById('mark-anim');
+  for (const id of ['splash-light', 'splash-dark']) {
+    document.getElementById(id).appendChild(anim.cloneNode(true)).removeAttribute('id');
+  }
+  document.getElementById('replay').addEventListener('click', () => {
+    for (const id of ['splash-light', 'splash-dark']) {
+      const el = document.getElementById(id);
+      el.classList.remove('play');
+      void el.getBoundingClientRect();
+      el.classList.add('play');
+    }
+  });
+</script>
+</body>
+</html>
