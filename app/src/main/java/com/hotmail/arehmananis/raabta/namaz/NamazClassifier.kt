@@ -39,6 +39,13 @@ object NamazClassifier {
         return Classification.Namaz(nearest.occurrence)
     }
 
+    /** What to learn from a silence: bedtime silences are never evidence of namaz, except at Fajr. */
+    fun observationFor(input: ClassifyInput): ObservationMatch {
+        val match = observationFor(input.at, input.wideWindows)
+        if (!input.sleepActive || match !is ObservationMatch.Match) return match
+        return if (match.occurrence.kind == NamazKind.FAJR) match else ObservationMatch.NoMatch
+    }
+
     /** Learning always looks at the wide window, so a learned slot can follow a mosque's change of jamaat time. */
     fun observationFor(at: Instant, wideWindows: List<DetectionWindow>): ObservationMatch {
         val nearest = wideWindows.filter { it.contains(at) }.minByOrNull { distance(it.centre, at) }

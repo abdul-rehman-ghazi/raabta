@@ -4,7 +4,7 @@ import com.hotmail.arehmananis.raabta.prayer.HijriCalendar
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
 import com.hotmail.arehmananis.raabta.prayer.PrayerSetup
 import com.hotmail.arehmananis.raabta.prayer.PrayerTimesCalculator
-import com.hotmail.arehmananis.raabta.prayer.isRamadan
+import com.hotmail.arehmananis.raabta.prayer.isRamadanNight
 import com.hotmail.arehmananis.raabta.storage.AppSettings
 import com.hotmail.arehmananis.raabta.storage.ObservationRepository
 import java.time.LocalDate
@@ -22,7 +22,7 @@ class PrayerSchedule @Inject constructor(
         val location = settings.prayer.location as? LocationSetting.Chosen ?: return emptyList()
         val setup = PrayerSetup(location.location, settings.prayer.method, settings.prayer.asr)
         return listOf(today.minusDays(1), today).flatMap { date ->
-            val day = DayContext(settings.profile, settings.weekendDays, isRamadan(settings.ramadanMode, date, hijri))
+            val day = DayContext(settings.profile, settings.weekendDays, isRamadanNight(settings.ramadanMode, date, hijri))
             PrayerOccurrences.of(calculator.timesFor(date, setup), day)
         }
     }

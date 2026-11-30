@@ -13,18 +13,19 @@ import com.hotmail.arehmananis.raabta.sound.SleepSchedule
 import java.time.DayOfWeek
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 sealed interface ReminderDelay {
-    @Serializable data object Off : ReminderDelay
-    @Serializable data class After(@Serializable(with = DurationAsSeconds::class) val delay: Duration) : ReminderDelay
+    @Serializable @SerialName("reminder_delay.off") data object Off : ReminderDelay
+    @Serializable @SerialName("reminder_delay.after") data class After(@Serializable(with = DurationAsSeconds::class) val delay: Duration) : ReminderDelay
 }
 
 @Serializable
 sealed interface RingtoneChoice {
-    @Serializable data object SystemDefault : RingtoneChoice
-    @Serializable data class Picked(val uri: String) : RingtoneChoice
+    @Serializable @SerialName("ringtone.default") data object SystemDefault : RingtoneChoice
+    @Serializable @SerialName("ringtone.picked") data class Picked(val uri: String) : RingtoneChoice
 }
 
 @Serializable

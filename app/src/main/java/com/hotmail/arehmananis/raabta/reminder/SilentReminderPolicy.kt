@@ -6,12 +6,13 @@ import java.time.Instant
 import java.time.LocalDateTime
 import kotlin.time.Duration
 import kotlin.time.toJavaDuration
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
 sealed interface ReminderState {
-    @Serializable data object NotSilent : ReminderState
-    @Serializable data class Silent(
+    @Serializable @SerialName("reminder.not_silent") data object NotSilent : ReminderState
+    @Serializable @SerialName("reminder.silent") data class Silent(
         @Serializable(with = InstantAsEpochMillis::class) val startedAt: Instant,
         val reminded: Boolean,
     ) : ReminderState

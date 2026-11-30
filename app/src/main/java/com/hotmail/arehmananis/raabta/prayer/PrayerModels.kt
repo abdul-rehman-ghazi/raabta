@@ -1,5 +1,6 @@
 package com.hotmail.arehmananis.raabta.prayer
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -7,8 +8,8 @@ data class PrayerLocation(val label: String, val latitude: Double, val longitude
 
 @Serializable
 sealed interface LocationSetting {
-    @Serializable data object NotSet : LocationSetting
-    @Serializable data class Chosen(val location: PrayerLocation) : LocationSetting
+    @Serializable @SerialName("location.not_set") data object NotSet : LocationSetting
+    @Serializable @SerialName("location.chosen") data class Chosen(val location: PrayerLocation) : LocationSetting
 }
 
 enum class CalcMethod {

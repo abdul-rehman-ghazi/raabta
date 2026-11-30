@@ -7,41 +7,49 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.toJavaDuration
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface QuietOutcome {
     data class NamazStarted(val session: NamazSession) : QuietOutcome
     data object Ordinary : QuietOutcome
 }
 
-/** Runs namaz silences: recognises them, unmutes after the prayer's minutes, and never silences on its own. */
+/**
+ * Runs namaz silences: recognises them, unmutes after the prayer's minutes, and never silences on its own.
+ * Every entry point holds one lock: ringer broadcasts, alarms, the tile and the notification all arrive
+ * concurrently, and an unserialised read-then-save could restore the wrong mode.
+ */
 class NamazController(private val ports: NamazPorts, private val clock: Clock) {
 
+    private val lock = Mutex()
     private val buttonFallback = 20.minutes
     // Android 17 blocks audio and volume calls made while handling BOOT_COMPLETED, so the unmute waits a moment.
     private val afterBootDelay = 5.seconds
+    private val unmuteRetry = 1.minutes
 
-    suspend fun onUserQuieted(from: RingerMode): QuietOutcome {
+    suspend fun onUserQuieted(from: RingerMode): QuietOutcome = lock.withLock {
         val current = ports.store.status()
-        if (current is NamazStatus.Active) return QuietOutcome.NamazStarted(current.session)
+        if (current is NamazStatus.Active) return@withLock QuietOutcome.NamazStarted(current.session)
         val now = clock.instant()
         val input = ports.context.classifyInput(now)
-        val observation = record(now, input)
+        val observation = record(input)
         val classification = NamazClassifier.classify(input)
-        if (classification !is Classification.Namaz) return QuietOutcome.Ordinary
-        return start(sessionFor(classification.occurrence, from, now, observation))
+        if (classification !is Classification.Namaz) return@withLock QuietOutcome.Ordinary
+        start(sessionFor(classification.occurrence, from, now, observation))
     }
 
-    suspend fun startFromButton(): QuietOutcome.NamazStarted {
+    suspend fun startFromButton(): QuietOutcome.NamazStarted = lock.withLock {
         val current = ports.store.status()
-        if (current is NamazStatus.Active) return QuietOutcome.NamazStarted(current.session)
+        if (current is NamazStatus.Active) return@withLock QuietOutcome.NamazStarted(current.session)
         val now = clock.instant()
         val from = ports.ringer.currentMode()
         setRinger(RingerMode.SILENT, now)
         val input = ports.context.classifyInput(now)
-        val observation = record(now, input)
+        val observation = record(input)
         val classification = NamazClassifier.classify(input)
-        if (classification is Classification.Namaz) return start(sessionFor(classification.occurrence, from, now, observation))
-        return start(NamazSession(SessionPrayer.Unmatched, from, now.plus(buttonFallback.toJavaDuration()), observation))
+        if (classification is Classification.Namaz) return@withLock start(sessionFor(classification.occurrence, from, now, observation))
+        start(NamazSession(SessionPrayer.Unmatched, from, now.plus(buttonFallback.toJavaDuration()), observation))
     }
 
     suspend fun extendBy(extra: Duration) = whenActive { session ->
@@ -66,14 +74,15 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
         ports.alarm.scheduleAt(maxOf(session.endsAt, earliest))
     }
 
-    private suspend fun whenActive(action: suspend (NamazSession) -> Unit) {
+    private suspend fun whenActive(action: suspend (NamazSession) -> Unit) = lock.withLock {
         val status = ports.store.status()
         if (status is NamazStatus.Active) action(status.session)
     }
 
-    private suspend fun record(now: Instant, input: ClassifyInput): ObservationRef =
-        when (val match = NamazClassifier.observationFor(now, input.wideWindows)) {
-            is ObservationMatch.Match -> ports.log.record(match)
+    // Learning is a side benefit; a database failure must never stop the silence from being tracked and undone.
+    private suspend fun record(input: ClassifyInput): ObservationRef =
+        when (val match = NamazClassifier.observationFor(input)) {
+            is ObservationMatch.Match -> runCatching { ports.log.record(match) }.getOrDefault(ObservationRef.NotRecorded)
             ObservationMatch.NoMatch -> ObservationRef.NotRecorded
         }
 
@@ -95,9 +104,16 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
         return QuietOutcome.NamazStarted(session)
     }
 
+    // The session is only closed once the sound is really back; a failed restore retries instead of leaving
+    // the phone silent with nothing pending.
     private suspend fun unmute(session: NamazSession) {
+        val now = clock.instant()
+        val restored = runCatching { setRinger(session.restoreTo, now) }
+        if (restored.isFailure) {
+            ports.alarm.scheduleAt(now.plus(unmuteRetry.toJavaDuration()))
+            return
+        }
         finish()
-        setRinger(session.restoreTo, clock.instant())
     }
 
     private suspend fun finish() {

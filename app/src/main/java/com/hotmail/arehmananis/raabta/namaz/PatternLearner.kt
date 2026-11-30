@@ -21,6 +21,8 @@ object PatternLearner {
         val firstDay = today.minusDays(LEARNING_DAYS - 1)
         return observations
             .filter { it.verdict == Verdict.NAMAZ && it.date >= firstDay }
+            // A habit is about days, not presses: several silences on one day are one piece of evidence.
+            .distinctBy { it.slot to it.date }
             .groupBy({ it.slot }, { it.offset })
             .mapValues { (_, offsets) -> inliers(offsets) }
             .filterValues { it.size >= MIN_SAMPLES }

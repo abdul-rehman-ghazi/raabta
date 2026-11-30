@@ -3,6 +3,7 @@ package com.hotmail.arehmananis.raabta.namaz
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.hotmail.arehmananis.raabta.di.ApplicationScope
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -16,6 +17,8 @@ fun BroadcastReceiver.runAsync(scope: CoroutineScope, work: suspend () -> Unit) 
     scope.launch {
         try {
             work()
+        } catch (error: Exception) {
+            Log.e("Raabta", "Broadcast work failed", error)
         } finally {
             pending.finish()
         }

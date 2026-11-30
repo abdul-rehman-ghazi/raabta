@@ -9,6 +9,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -22,8 +23,10 @@ private class FakeStore : NamazStore {
 
 private class FakeRingerControl(var current: RingerMode, private val store: FakeStore) : RingerControl {
     var expectedWhenSet: ExpectedChange = ExpectedChange.None
+    var failing = false
     override fun currentMode() = current
     override fun setMode(mode: RingerMode) {
+        check(!failing) { "DND access not granted" }
         expectedWhenSet = store.expected
         current = mode
     }
@@ -42,7 +45,8 @@ private class FakeNotice : NamazNotice {
 }
 
 private class FakeContext(var windows: List<DetectionWindow>) : NamazContext {
-    override suspend fun classifyInput(at: Instant) = ClassifyInput(at, windows, emptyMap(), sleepActive = false)
+    var sleepActive = false
+    override suspend fun classifyInput(at: Instant) = ClassifyInput(at, windows, emptyMap(), sleepActive)
     override suspend fun unmuteFor(kind: NamazKind, dayType: DayType): Duration =
         defaultUnmuteTimes(Profile.MALE).getValue(kind).forDay(dayType)
 }
@@ -50,7 +54,11 @@ private class FakeContext(var windows: List<DetectionWindow>) : NamazContext {
 private class FakeLog : ObservationLog {
     val recorded = mutableListOf<ObservationMatch.Match>()
     val notNamaz = mutableListOf<ObservationRef>()
+    var delayMillis = 0L
+    var failing = false
     override suspend fun record(match: ObservationMatch.Match): ObservationRef {
+        kotlinx.coroutines.delay(delayMillis)
+        check(!failing) { "database unavailable" }
         recorded += match
         return ObservationRef.Recorded(recorded.size.toLong())
     }
@@ -235,5 +243,49 @@ class NamazControllerTest {
         controller.rearmAfterBoot()
 
         assertTrue(alarm.scheduledAt == null)
+    }
+
+    @Test
+    fun concurrent_quiets_start_one_session_restoring_first_mode() = runTest {
+        log.delayMillis = 100
+        val first = launch { controller.onUserQuieted(from = RingerMode.NORMAL) }
+        val second = launch { controller.onUserQuieted(from = RingerMode.VIBRATE) }
+
+        first.join()
+        second.join()
+
+        assertEquals(RingerMode.NORMAL to 1, activeSession().restoreTo to log.recorded.size)
+    }
+
+    @Test
+    fun unmute_failure_keeps_session_and_retries_in_a_minute() = runTest {
+        controller.onUserQuieted(from = RingerMode.NORMAL)
+        clock.now = at("16:10")
+        ringer.failing = true
+
+        controller.unmuteIfDue()
+
+        assertEquals(at("16:11"), (store.status as NamazStatus.Active).let { alarm.scheduledAt })
+    }
+
+    @Test
+    fun button_with_failing_log_still_starts_session() = runTest {
+        ringer.current = RingerMode.NORMAL
+        log.failing = true
+
+        val outcome = controller.startFromButton()
+
+        assertEquals(ObservationRef.NotRecorded, outcome.session.observation)
+    }
+
+    @Test
+    fun bedtime_silence_records_no_isha_observation() = runTest {
+        context.windows = maleWindows(isha)
+        context.sleepActive = true
+        clock.now = at("20:00")
+
+        controller.onUserQuieted(from = RingerMode.NORMAL)
+
+        assertEquals(emptyList(), log.recorded)
     }
 }

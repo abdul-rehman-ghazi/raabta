@@ -10,6 +10,8 @@ import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
 import java.time.Clock
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Decides what a ringer change means and routes it to namaz handling. */
 class RingerReactions @Inject constructor(
@@ -18,16 +20,18 @@ class RingerReactions @Inject constructor(
     private val sources: RingerSources,
 ) {
     private val runtime: RuntimeRepository get() = sources.runtime
-
+    private val lock = Mutex()
 
     /** Called when watching starts, so the first change is compared against the real current mode. */
-    suspend fun sync() = runtime.update { it.copy(lastKnownRinger = sources.ringer.currentMode()) }
+    suspend fun sync() = lock.withLock { runtime.update { it.copy(lastKnownRinger = sources.ringer.currentMode()) } }
 
-    suspend fun onRingerChanged() {
+    suspend fun onRingerChanged() = lock.withLock {
         val current = sources.ringer.currentMode()
         val state = runtime.current()
         val change = RingerChangeInterpreter.interpret(state.lastKnownRinger, current, state.expected, sources.clock.instant())
-        runtime.update { it.copy(lastKnownRinger = current, expected = ExpectedChange.None) }
+        runtime.update {
+            it.copy(lastKnownRinger = current, expected = RingerChangeInterpreter.expectationAfter(change, it.expected))
+        }
         when (change) {
             is RingerChange.UserQuieted -> onQuieted(change.from)
             RingerChange.UserRaised -> onRaised()

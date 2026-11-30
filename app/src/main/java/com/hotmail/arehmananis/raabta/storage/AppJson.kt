@@ -1,5 +1,6 @@
 package com.hotmail.arehmananis.raabta.storage
 
+import java.time.DateTimeException
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
@@ -27,6 +28,8 @@ object AppJson {
         } catch (_: SerializationException) {
             fallback
         } catch (_: IllegalArgumentException) {
+            fallback
+        } catch (_: DateTimeException) {
             fallback
         }
 }

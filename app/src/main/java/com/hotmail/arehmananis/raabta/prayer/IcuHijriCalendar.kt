@@ -2,7 +2,7 @@ package com.hotmail.arehmananis.raabta.prayer
 
 import android.icu.util.IslamicCalendar
 import java.time.LocalDate
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.util.Date
 import javax.inject.Inject
 
@@ -11,7 +11,8 @@ class IcuHijriCalendar @Inject constructor() : HijriCalendar {
     override fun isRamadan(date: LocalDate): Boolean {
         val calendar = IslamicCalendar().apply {
             calculationType = IslamicCalendar.CalculationType.ISLAMIC_UMALQURA
-            time = Date.from(date.atStartOfDay().toInstant(ZoneOffset.UTC))
+            // Midday in the phone's own zone can't slip onto a neighbouring civil day.
+            time = Date.from(date.atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant())
         }
         return calendar.get(IslamicCalendar.MONTH) == IslamicCalendar.RAMADAN
     }

@@ -8,6 +8,7 @@ import java.time.Instant
 import kotlin.test.assertEquals
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -89,5 +90,36 @@ class IncomingCallHandlerTest {
         handler.onStopped("wa:1")
 
         assertEquals(1, ringer.stops)
+    }
+
+    @Test
+    fun stale_call_expires_and_frees_the_ringer() = runTest {
+        handler.onRinging("wa:1", ali.identity())
+        clock.advance(3.minutes)
+
+        handler.onRinging("wa:2", ali.identity())
+
+        assertEquals(2, ringer.starts)
+    }
+
+    @Test
+    fun reset_clears_stuck_ring_state() = runTest {
+        handler.onRinging("wa:1", ali.identity())
+
+        handler.reset()
+        handler.onRinging("wa:1", ali.identity())
+
+        assertEquals(2, ringer.starts)
+    }
+
+    @Test
+    fun same_caller_within_thirty_seconds_is_not_repeat() = runTest {
+        handler.onRinging("wa:1", stranger)
+        handler.onStopped("wa:1")
+        clock.advance(20.seconds)
+
+        handler.onRinging("wa:2", stranger)
+
+        assertEquals(0, ringer.starts)
     }
 }

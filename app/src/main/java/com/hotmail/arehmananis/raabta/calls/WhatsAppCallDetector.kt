@@ -26,10 +26,11 @@ object WhatsAppCallDetector {
 
     fun classify(notification: CallNotification): WhatsAppCallSignal {
         if (notification.packageName !in watchedPackages) return WhatsAppCallSignal.Unrelated
-        if (notification.category != CALL_CATEGORY) return WhatsAppCallSignal.Unrelated
         val callId = callIdFor(notification.key)
-        // Only the ringing state launches a full-screen UI; the in-call notification does not.
-        if (!notification.hasFullScreenIntent) return WhatsAppCallSignal.NotRinging(callId)
+        // A call notification turning into anything else (a missed call, an in-call notice) means it stopped
+        // ringing; only the ringing state is a "call" post that launches a full-screen UI.
+        val ringing = notification.category == CALL_CATEGORY && notification.hasFullScreenIntent
+        if (!ringing) return WhatsAppCallSignal.NotRinging(callId)
         return WhatsAppCallSignal.Ringing(callId, CallerKeys.fromWhatsAppTitle(notification.title))
     }
 

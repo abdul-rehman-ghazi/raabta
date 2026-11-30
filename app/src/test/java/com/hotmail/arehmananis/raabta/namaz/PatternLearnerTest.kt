@@ -11,12 +11,15 @@ class PatternLearnerTest {
     private val today = LocalDate.of(2026, 11, 30)
     private val asrWeekday = SlotKey(NamazKind.ASR, DayType.WEEKDAY)
 
+    /** One observation per day, on consecutive past days, unless a single [date] is given. */
     private fun observed(
         vararg offsetMinutes: Int,
         slot: SlotKey = asrWeekday,
-        date: LocalDate = today.minusDays(1),
+        date: LocalDate? = null,
         verdict: Verdict = Verdict.NAMAZ,
-    ) = offsetMinutes.map { SilenceObservation(slot, date, it.minutes, verdict) }
+    ) = offsetMinutes.mapIndexed { day, offset ->
+        SilenceObservation(slot, date ?: today.minusDays(day + 1L), offset.minutes, verdict)
+    }
 
     @Test
     fun three_close_observations_learn_a_slot() {
@@ -68,5 +71,12 @@ class PatternLearnerTest {
         val slots = PatternLearner.learnedSlots(observed(10, 12, 14), today)
 
         assertEquals(emptySet(), PatternLearner.newlyLearned(slots, announced = setOf(asrWeekday)))
+    }
+
+    @Test
+    fun same_day_observations_count_once() {
+        val oneDay = observed(10, 11, 12, date = today.minusDays(1))
+
+        assertFalse(asrWeekday in PatternLearner.learnedSlots(oneDay, today))
     }
 }

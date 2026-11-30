@@ -2,6 +2,7 @@ package com.hotmail.arehmananis.raabta.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.hotmail.arehmananis.raabta.calls.ListenerHealth
 import com.hotmail.arehmananis.raabta.namaz.Hold
 import com.hotmail.arehmananis.raabta.namaz.HoldInput
 import com.hotmail.arehmananis.raabta.namaz.NamazController
@@ -23,6 +24,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,9 +63,14 @@ class HomeViewModel @Inject constructor(
 
     fun refresh() = viewModelScope.launch { render(stores.settings.current(), stores.runtime.current()) }
 
-    fun startNamaz() = viewModelScope.launch { services.controller.startFromButton() }
+    // Without DND access the ringer can't change; say so instead of crashing the screen.
+    private val actionFailed = CoroutineExceptionHandler { _, _ ->
+        mutableState.value = mutableState.value.copy(warnings = mutableState.value.warnings + "Couldn't change the ringer. Check Do Not Disturb access in setup.")
+    }
 
-    fun endNamaz() = viewModelScope.launch { services.controller.endNow() }
+    fun startNamaz() = viewModelScope.launch(actionFailed) { services.controller.startFromButton() }
+
+    fun endNamaz() = viewModelScope.launch(actionFailed) { services.controller.endNow() }
 
     private suspend fun render(settings: AppSettings, runtime: RuntimeState) {
         val audit = services.audit.status(settings)
@@ -96,7 +103,7 @@ class HomeViewModel @Inject constructor(
         if (missingCount > 0) add("$missingCount setup item(s) still need your attention.")
         if (settings.prayer.location == LocationSetting.NotSet) add("Prayer location not set — only the Namaz button works.")
         if (alarmsBlocked) add("Ring-through may be blocked by Do Not Disturb.")
-        if (runtime.listenerConnectedAt == Instant.EPOCH) add("Call watching not connected.")
+        if (!services.health.connected) add("Call watching not connected.")
     }
 
     private fun localTime(at: Instant): LocalTime = LocalTime.ofInstant(at, clock.zone).withSecond(0).withNano(0)
@@ -109,4 +116,5 @@ class HomeServices @Inject constructor(
     val audit: PermissionAudit,
     val ringer: RingerControl,
     val schedule: PrayerSchedule,
+    val health: ListenerHealth,
 )

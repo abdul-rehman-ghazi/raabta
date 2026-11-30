@@ -20,8 +20,14 @@ object RingerChangeInterpreter {
         if (current == previous) return RingerChange.Unchanged
         if (isExpected(current, expected, now)) return RingerChange.SelfInduced
         if (current.isQuieterThan(previous)) return RingerChange.UserQuieted(previous)
-        return RingerChange.UserRaised
+        // Silent to vibrate is still silent (spec 8.1); only a real "sound on" ends a silence.
+        if (current == RingerMode.NORMAL) return RingerChange.UserRaised
+        return RingerChange.Unchanged
     }
+
+    /** An expectation is consumed only by the change it predicted; an unrelated broadcast must not wipe it. */
+    fun expectationAfter(change: RingerChange, expected: ExpectedChange): ExpectedChange =
+        if (change == RingerChange.SelfInduced) ExpectedChange.None else expected
 
     private fun isExpected(current: RingerMode, expected: ExpectedChange, now: Instant): Boolean {
         if (expected !is ExpectedChange.Pending || expected.mode != current) return false

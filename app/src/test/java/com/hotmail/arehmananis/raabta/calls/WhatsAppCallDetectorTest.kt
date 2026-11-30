@@ -33,10 +33,10 @@ class WhatsAppCallDetectorTest {
     }
 
     @Test
-    fun whatsapp_message_is_unrelated() {
-        val signal = WhatsAppCallDetector.classify(notification(category = "msg"))
+    fun whatsapp_non_call_post_stops_matching_call() {
+        val signal = WhatsAppCallDetector.classify(notification(category = "missed_call"))
 
-        assertEquals(WhatsAppCallSignal.Unrelated, signal)
+        assertEquals(WhatsAppCallSignal.NotRinging("wa:k1"), signal)
     }
 
     @Test

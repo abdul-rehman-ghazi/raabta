@@ -13,3 +13,7 @@ fun isRamadan(mode: RamadanMode, date: LocalDate, calendar: HijriCalendar): Bool
     RamadanMode.OFF -> false
     RamadanMode.AUTO -> calendar.isRamadan(date)
 }
+
+/** The Islamic day begins at Maghrib, so Isha (and Taraweeh) on a given evening belongs to the next day. */
+fun isRamadanNight(mode: RamadanMode, date: LocalDate, calendar: HijriCalendar): Boolean =
+    isRamadan(mode, date.plusDays(1), calendar)

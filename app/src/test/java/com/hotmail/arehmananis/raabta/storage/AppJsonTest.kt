@@ -15,6 +15,7 @@ import com.hotmail.arehmananis.raabta.sound.RingerMode
 import java.time.DayOfWeek
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Test
 
 class AppJsonTest {
@@ -54,5 +55,17 @@ class AppJsonTest {
         val decoded = AppJson.decodeRuntimeOrDefault(AppJson.encodeRuntime(original))
 
         assertEquals(original, decoded)
+    }
+
+    @Test
+    fun runtime_json_uses_stable_type_names() {
+        val json = AppJson.encodeRuntime(RuntimeState())
+
+        assertTrue("\"type\":\"namaz.inactive\"" in json, json)
+    }
+
+    @Test
+    fun bad_time_falls_back_to_defaults() {
+        assertEquals(AppSettings(), AppJson.decodeSettingsOrDefault("""{"sleep":{"start":"25:99"}}"""))
     }
 }

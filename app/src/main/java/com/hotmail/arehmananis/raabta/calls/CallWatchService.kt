@@ -30,21 +30,26 @@ class CallWatchService : NotificationListenerService() {
     @Inject lateinit var runtime: RuntimeRepository
     @Inject lateinit var clock: Clock
     @Inject lateinit var ringerReactions: RingerReactions
+    @Inject lateinit var health: ListenerHealth
+    @Inject lateinit var recovery: WatchRecovery
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     private var phoneStateWatcher: PhoneStateWatcher? = null
     private var ringerModeWatcher: RingerModeWatcher? = null
 
     override fun onListenerConnected() {
+        health.connected = true
         scope.launch {
             runtime.update { it.copy(listenerConnectedAt = clock.instant()) }
             ringerReactions.sync()
+            recovery.recover()
         }
         registerPhoneStateWatcher()
         registerRingerModeWatcher()
     }
 
     override fun onListenerDisconnected() {
+        health.connected = false
         unregisterWatchers()
         requestRebind(ComponentName(this, CallWatchService::class.java))
     }

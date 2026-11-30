@@ -102,6 +102,10 @@ class RingPlayer @Inject constructor(
         } catch (error: IOException) {
             Log.w(TAG, "Ringtone could not play", error)
             null
+        } catch (error: RuntimeException) {
+            // A revoked or unsupported picked ringtone throws SecurityException/IllegalStateException.
+            Log.w(TAG, "Ringtone could not play", error)
+            null
         }
 
     private fun ringtoneUri(): Uri = when (val choice = ringtone) {

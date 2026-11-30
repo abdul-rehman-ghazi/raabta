@@ -26,4 +26,20 @@ class RamadanTest {
     fun ramadan_auto_follows_calendar() {
         assertTrue(isRamadan(RamadanMode.AUTO, date, alwaysRamadan))
     }
+
+    @Test
+    fun isha_on_ramadan_eve_counts_as_ramadan() {
+        val firstOfRamadan = LocalDate.of(2027, 2, 8)
+        val calendar = HijriCalendar { it >= firstOfRamadan }
+
+        assertTrue(isRamadanNight(RamadanMode.AUTO, firstOfRamadan.minusDays(1), calendar))
+    }
+
+    @Test
+    fun isha_on_eid_eve_is_not_ramadan() {
+        val eid = LocalDate.of(2027, 3, 10)
+        val calendar = HijriCalendar { it < eid }
+
+        assertFalse(isRamadanNight(RamadanMode.AUTO, eid.minusDays(1), calendar))
+    }
 }

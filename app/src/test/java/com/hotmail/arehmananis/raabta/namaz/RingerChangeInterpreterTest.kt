@@ -53,4 +53,27 @@ class RingerChangeInterpreterTest {
 
         assertEquals(RingerChange.Unchanged, change)
     }
+
+    @Test
+    fun silent_to_vibrate_is_not_a_raise() {
+        val change = RingerChangeInterpreter.interpret(RingerMode.SILENT, RingerMode.VIBRATE, ExpectedChange.None, now)
+
+        assertEquals(RingerChange.Unchanged, change)
+    }
+
+    @Test
+    fun unrelated_change_keeps_pending_expectation() {
+        val pending = ExpectedChange.Pending(RingerMode.NORMAL, now)
+
+        val remaining = RingerChangeInterpreter.expectationAfter(RingerChange.UserQuieted(RingerMode.NORMAL), pending)
+
+        assertEquals(pending, remaining)
+    }
+
+    @Test
+    fun matched_expectation_is_consumed() {
+        val pending = ExpectedChange.Pending(RingerMode.NORMAL, now)
+
+        assertEquals(ExpectedChange.None, RingerChangeInterpreter.expectationAfter(RingerChange.SelfInduced, pending))
+    }
 }

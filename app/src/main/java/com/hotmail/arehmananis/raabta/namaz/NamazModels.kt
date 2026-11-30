@@ -7,6 +7,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 enum class Profile { MALE, FEMALE }
@@ -51,14 +52,14 @@ enum class RamadanMode { AUTO, ON, OFF }
 
 @Serializable
 sealed interface SessionPrayer {
-    @Serializable data class Known(val kind: NamazKind, val dayType: DayType) : SessionPrayer
-    @Serializable data object Unmatched : SessionPrayer
+    @Serializable @SerialName("session.known") data class Known(val kind: NamazKind, val dayType: DayType) : SessionPrayer
+    @Serializable @SerialName("session.unmatched") data object Unmatched : SessionPrayer
 }
 
 @Serializable
 sealed interface ObservationRef {
-    @Serializable data class Recorded(val id: Long) : ObservationRef
-    @Serializable data object NotRecorded : ObservationRef
+    @Serializable @SerialName("observation.recorded") data class Recorded(val id: Long) : ObservationRef
+    @Serializable @SerialName("observation.none") data object NotRecorded : ObservationRef
 }
 
 @Serializable
@@ -71,15 +72,15 @@ data class NamazSession(
 
 @Serializable
 sealed interface NamazStatus {
-    @Serializable data object Inactive : NamazStatus
-    @Serializable data class Active(val session: NamazSession) : NamazStatus
+    @Serializable @SerialName("namaz.inactive") data object Inactive : NamazStatus
+    @Serializable @SerialName("namaz.active") data class Active(val session: NamazSession) : NamazStatus
 }
 
 /** A ringer change the app itself is about to make, so the resulting broadcast isn't mistaken for the user's. */
 @Serializable
 sealed interface ExpectedChange {
-    @Serializable data object None : ExpectedChange
-    @Serializable data class Pending(
+    @Serializable @SerialName("expected.none") data object None : ExpectedChange
+    @Serializable @SerialName("expected.pending") data class Pending(
         val mode: RingerMode,
         @Serializable(with = InstantAsEpochMillis::class) val at: Instant,
     ) : ExpectedChange
