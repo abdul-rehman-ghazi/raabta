@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.hotmail.arehmananis.raabta.ui.GoldTextOnBrandGreen
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
@@ -86,7 +87,7 @@ private fun cardPalette(kind: CardKind): CardPalette {
 private fun namazPalette(): CardPalette {
     val colors = MaterialTheme.colorScheme
     if (isSystemInDarkTheme()) return CardPalette(colors.primaryContainer, colors.onPrimaryContainer, colors.secondary, 40.dp)
-    return CardPalette(colors.primary, colors.onPrimary, colors.secondary, 40.dp)
+    return CardPalette(colors.primary, colors.onPrimary, GoldTextOnBrandGreen, 40.dp)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

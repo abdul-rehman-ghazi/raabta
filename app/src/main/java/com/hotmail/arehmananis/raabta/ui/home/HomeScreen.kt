@@ -52,21 +52,32 @@ private val NamazButtonHeightWithWarnings = 88.dp
 
 @Composable
 fun HomeScreen(openSetup: () -> Unit, open: (NavKey) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val screen by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    LaunchedEffect(state.setupCompleted) { if (!state.setupCompleted) openSetup() }
     RaabtaScaffold(title = "Raabta", back = null) {
-        StatusCard(state.soundStatus, state.namazLine, viewModel::endNamaz)
-        val hasWarnings = state.warnings.isNotEmpty()
-        if (state.namazLine !is NamazLine.Running) {
-            NamazNowButton(if (hasWarnings) NamazButtonHeightWithWarnings else NamazButtonHeight, viewModel::startNamaz)
-        }
-        if (hasWarnings) AttentionCard(state.warnings, openSetup)
-        NavGroup(navItems(state.chosenCount, open))
+        val home = (screen as? HomeScreenState.Loaded)?.home ?: return@RaabtaScaffold
+        SetupRedirect(home.setupCompleted, openSetup)
+        NamazControls(home, viewModel)
+        if (home.warnings.isNotEmpty()) AttentionCard(home.warnings, openSetup)
+        NavGroup(navItems(home.chosenCount, open))
     }
+}
+
+// Only composed once real settings have loaded, so the redirect can't fire from placeholder state.
+@Composable
+private fun SetupRedirect(setupCompleted: Boolean, openSetup: () -> Unit) {
+    LaunchedEffect(setupCompleted) { if (!setupCompleted) openSetup() }
+}
+
+@Composable
+private fun NamazControls(home: HomeUiState, viewModel: HomeViewModel) {
+    StatusCard(home.soundStatus, home.namazLine, viewModel::endNamaz)
+    if (home.namazLine is NamazLine.Running) return
+    val height = if (home.warnings.isNotEmpty()) NamazButtonHeightWithWarnings else NamazButtonHeight
+    NamazNowButton(height, viewModel::startNamaz)
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
