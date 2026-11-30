@@ -7,8 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.Button
-import androidx.glance.ButtonDefaults
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -19,20 +18,21 @@ import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.appWidgetBackground
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Row
 import androidx.glance.layout.RowScope
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.hotmail.arehmananis.raabta.R
 import com.hotmail.arehmananis.raabta.ui.MainActivity
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 class NamazWidget : GlanceAppWidget() {
 
@@ -42,14 +42,11 @@ class NamazWidget : GlanceAppWidget() {
         provideContent {
             // Glance keeps one composition alive per widget and does not re-run provideGlance on updateAll, so the
             // content has to be observed here or a live widget would keep showing its first state.
-            val content by remember { entryPoint.contentFlow() }.collectAsState(initialContent)
+            val content by remember { entryPoint.runtime().widgetContentFlow(entryPoint.clock().zone) }.collectAsState(initialContent)
             GlanceTheme(colors = RaabtaWidgetColors) { WidgetBody(content) }
         }
     }
 }
-
-private fun WidgetEntryPoint.contentFlow(): Flow<WidgetContent> =
-    runtime().flow.map { widgetContent(it, clock().zone) }.distinctUntilChanged()
 
 private val WidgetContent.isNamaz: Boolean get() = action == WidgetAction.END_NAMAZ
 
@@ -80,19 +77,38 @@ private fun RowScope.StatusText(content: WidgetContent) {
     )
 }
 
+private class ActionButtonColors(val background: ColorProvider, val content: ColorProvider)
+
+@Composable
+private fun actionButtonColors(content: WidgetContent): ActionButtonColors =
+    if (content.isNamaz) {
+        ActionButtonColors(ColorProvider(WidgetColors.gold), ColorProvider(WidgetColors.green))
+    } else {
+        ActionButtonColors(GlanceTheme.colors.primary, GlanceTheme.colors.onPrimary)
+    }
+
+// Glance's Button has no icon slot, so the button is a clickable Row holding the icon and the label.
 @Composable
 private fun ActionButton(content: WidgetContent) {
-    val colors = if (content.isNamaz) {
-        ButtonDefaults.buttonColors(
-            backgroundColor = ColorProvider(WidgetColors.gold),
-            contentColor = ColorProvider(WidgetColors.green),
+    val colors = actionButtonColors(content)
+    Row(
+        modifier = GlanceModifier
+            .background(colors.background)
+            .cornerRadius(20.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .clickable(actionRunCallback<ToggleNamazAction>()),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            provider = ImageProvider(R.drawable.ic_widget_mosque),
+            contentDescription = null,
+            modifier = GlanceModifier.size(18.dp),
+            colorFilter = ColorFilter.tint(colors.content),
         )
-    } else {
-        ButtonDefaults.buttonColors()
+        Text(
+            text = content.action.label(),
+            style = TextStyle(color = colors.content, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            modifier = GlanceModifier.padding(start = 8.dp),
+        )
     }
-    Button(
-        text = content.action.label(),
-        onClick = actionRunCallback<ToggleNamazAction>(),
-        colors = colors,
-    )
 }

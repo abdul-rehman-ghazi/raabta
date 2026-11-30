@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mosque glyph for the widget button; tinted at runtime to match the label. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M11.4,3h1.2v3h-1.2z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M6,14a6,6 0,0 1,12 0z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M5,14h14v7h-14z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M1.5,21v-12l1.5,-3l1.5,3v12z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M19.5,21v-12l1.5,-3l1.5,3v12z" />
+</vector>
