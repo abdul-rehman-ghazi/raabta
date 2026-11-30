@@ -79,7 +79,7 @@ private fun SetupRow(item: SetupItem, openNamazTimes: () -> Unit) {
     val context = LocalContext.current
     val requestPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
     Text(title(item), style = MaterialTheme.typography.bodyLarge)
-    explanation(item)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+    Explanation(item)
     OutlinedButton(onClick = {
         when (item) {
             SetupItem.NOTIFICATION_ACCESS -> context.launch(SetupIntents.notificationAccess(context))
@@ -106,12 +106,16 @@ private fun title(item: SetupItem): String = when (item) {
     SetupItem.LOCATION -> "Prayer location"
 }
 
-private fun explanation(item: SetupItem): String? = when (item) {
+@Composable
+private fun Explanation(item: SetupItem) = when (item) {
     SetupItem.NOTIFICATION_ACCESS ->
-        "If the switch is greyed out: App info → ⋮ → Allow restricted settings, then come back."
-    SetupItem.LOCATION -> "Until it's set, only the Namaz button works. You can set it later."
-    else -> null
+        Hint("If the switch is greyed out: App info → ⋮ → Allow restricted settings, then come back.")
+    SetupItem.LOCATION -> Hint("Until it's set, only the Namaz button works. You can set it later.")
+    else -> Unit
 }
+
+@Composable
+private fun Hint(text: String) = Text(text, style = MaterialTheme.typography.bodySmall)
 
 private fun notificationPermission(): Array<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()

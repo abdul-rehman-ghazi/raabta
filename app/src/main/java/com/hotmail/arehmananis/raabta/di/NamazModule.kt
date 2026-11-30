@@ -24,6 +24,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import java.time.Clock
+import javax.inject.Inject
 import javax.inject.Singleton
 
 @Module
@@ -54,7 +55,7 @@ object NamazModule {
         )
 }
 
-class NamazAdapters @javax.inject.Inject constructor(
+class NamazAdapters @Inject constructor(
     val store: NamazStore,
     val alarm: UnmuteAlarm,
     val notice: NamazNotice,
