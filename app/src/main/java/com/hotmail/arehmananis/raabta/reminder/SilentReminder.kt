@@ -13,6 +13,7 @@ import com.hotmail.arehmananis.raabta.storage.SettingsRepository
 import com.hotmail.arehmananis.raabta.system.Channels
 import com.hotmail.arehmananis.raabta.system.ExactAlarms
 import com.hotmail.arehmananis.raabta.system.NotificationIds
+import com.hotmail.arehmananis.raabta.system.UserUnlock
 import com.hotmail.arehmananis.raabta.system.cancelNotification
 import com.hotmail.arehmananis.raabta.system.openAppIntent
 import com.hotmail.arehmananis.raabta.system.postNotification
@@ -56,6 +57,8 @@ class SilentReminder @Inject constructor(
 
     /** Also called after the reminder delay or sleep schedule changes, so a pending reminder follows the new settings. */
     suspend fun rearm() {
+        // Settings are unreadable until the first unlock; BOOT_COMPLETED re-arms once they are.
+        if (!devices.unlock.isUnlocked()) return
         when (val alarm = alarmFor(stores.runtime.current().reminder)) {
             is ReminderAlarm.At -> devices.alarms.setAt(alarm.due.atZone(devices.clock.zone).toInstant(), alarmOperation())
             ReminderAlarm.None -> devices.alarms.cancel(alarmOperation())
@@ -110,4 +113,9 @@ class SilentReminder @Inject constructor(
 
 class ReminderStores @Inject constructor(val runtime: RuntimeRepository, val settings: SettingsRepository)
 
-class ReminderDevices @Inject constructor(val alarms: ExactAlarms, val ringer: RingerControl, val clock: Clock)
+class ReminderDevices @Inject constructor(
+    val alarms: ExactAlarms,
+    val ringer: RingerControl,
+    val clock: Clock,
+    val unlock: UserUnlock,
+)

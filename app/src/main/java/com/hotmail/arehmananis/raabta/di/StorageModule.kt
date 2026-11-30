@@ -11,6 +11,7 @@ import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
 import com.hotmail.arehmananis.raabta.storage.RuntimeSerializer
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
 import com.hotmail.arehmananis.raabta.storage.SettingsSerializer
+import com.hotmail.arehmananis.raabta.storage.deviceProtectedRuntimeFile
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -30,7 +31,7 @@ object StorageModule {
     @Provides
     @Singleton
     fun runtimeRepository(@ApplicationContext context: Context): RuntimeRepository =
-        RuntimeRepository(DataStoreFactory.create(RuntimeSerializer) { context.dataStoreFile("runtime.json") })
+        RuntimeRepository(DataStoreFactory.create(RuntimeSerializer) { deviceProtectedRuntimeFile(context) })
 
     @Provides
     @Singleton

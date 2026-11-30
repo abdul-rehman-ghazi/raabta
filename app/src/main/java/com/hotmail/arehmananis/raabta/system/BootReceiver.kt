@@ -11,7 +11,11 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 
-/** Re-arms the unmute and the reminder only. Android 17 blocks audio and volume changes made from BOOT_COMPLETED itself. */
+/**
+ * Re-arms the unmute and the reminder only. Android 17 blocks audio and volume changes made from BOOT_COMPLETED
+ * itself. LOCKED_BOOT_COMPLETED arrives before the first unlock, when only the unmute (device-protected runtime
+ * state) can be re-armed; the reminder needs settings and waits for BOOT_COMPLETED after the unlock.
+ */
 @AndroidEntryPoint
 class BootReceiver : BroadcastReceiver() {
     @Inject lateinit var controller: NamazController
@@ -19,11 +23,14 @@ class BootReceiver : BroadcastReceiver() {
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
     override fun onReceive(context: Context, intent: Intent) {
-        val handled = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)
-        if (intent.action !in handled) return
-        runAsync(scope) {
-            controller.rearmAfterBoot()
-            reminder.rearm()
+        when (intent.action) {
+            Intent.ACTION_LOCKED_BOOT_COMPLETED -> runAsync(scope) { controller.rearmAfterBoot() }
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> runAsync(scope) { rearmAll() }
         }
+    }
+
+    private suspend fun rearmAll() {
+        controller.rearmAfterBoot()
+        reminder.rearm()
     }
 }
