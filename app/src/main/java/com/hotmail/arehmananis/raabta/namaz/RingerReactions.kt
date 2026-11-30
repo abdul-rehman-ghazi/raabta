@@ -3,7 +3,9 @@ package com.hotmail.arehmananis.raabta.namaz
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.hotmail.arehmananis.raabta.reminder.SilentReminder
 import com.hotmail.arehmananis.raabta.sound.RingerControl
+import com.hotmail.arehmananis.raabta.sound.RingerMode
 import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
 import java.time.Clock
 import javax.inject.Inject
@@ -12,9 +14,11 @@ import kotlinx.coroutines.CoroutineScope
 /** Decides what a ringer change means and routes it to namaz handling. */
 class RingerReactions @Inject constructor(
     private val controller: NamazController,
-    private val runtime: RuntimeRepository,
+    private val reminder: SilentReminder,
     private val sources: RingerSources,
 ) {
+    private val runtime: RuntimeRepository get() = sources.runtime
+
 
     /** Called when watching starts, so the first change is compared against the real current mode. */
     suspend fun sync() = runtime.update { it.copy(lastKnownRinger = sources.ringer.currentMode()) }
@@ -25,16 +29,30 @@ class RingerReactions @Inject constructor(
         val change = RingerChangeInterpreter.interpret(state.lastKnownRinger, current, state.expected, sources.clock.instant())
         runtime.update { it.copy(lastKnownRinger = current, expected = ExpectedChange.None) }
         when (change) {
-            is RingerChange.UserQuieted -> controller.onUserQuieted(change.from)
-            RingerChange.UserRaised -> controller.onUserRaised()
+            is RingerChange.UserQuieted -> onQuieted(change.from)
+            RingerChange.UserRaised -> onRaised()
             RingerChange.SelfInduced, RingerChange.Unchanged -> Unit
         }
     }
 
-    suspend fun keepSilent() = controller.keepSilent()
+    /** A silence the owner says is not namaz becomes an ordinary one, so the reminder clock starts now. */
+    suspend fun keepSilent() {
+        controller.keepSilent()
+        reminder.startPeriod()
+    }
+
+    private suspend fun onQuieted(from: RingerMode) {
+        val outcome = controller.onUserQuieted(from)
+        if (outcome == QuietOutcome.Ordinary) reminder.startPeriod()
+    }
+
+    private suspend fun onRaised() {
+        controller.onUserRaised()
+        reminder.endPeriod()
+    }
 }
 
-class RingerSources @Inject constructor(val ringer: RingerControl, val clock: Clock)
+class RingerSources @Inject constructor(val ringer: RingerControl, val clock: Clock, val runtime: RuntimeRepository)
 
 class RingerModeWatcher(
     private val reactions: RingerReactions,
