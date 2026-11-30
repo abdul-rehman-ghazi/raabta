@@ -4,6 +4,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import com.hotmail.arehmananis.raabta.time.SystemZoneClock
 import java.time.Clock
 import javax.inject.Qualifier
 import javax.inject.Singleton
@@ -22,7 +23,8 @@ annotation class ApplicationScope
 object AppModule {
 
     @Provides
-    fun clock(): Clock = Clock.systemDefaultZone()
+    @Singleton
+    fun clock(): Clock = SystemZoneClock()
 
     @Provides
     @Singleton

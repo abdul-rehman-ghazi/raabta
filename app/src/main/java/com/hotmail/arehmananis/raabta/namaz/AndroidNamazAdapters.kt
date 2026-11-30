@@ -80,12 +80,13 @@ class HoldingNamazActivity @Inject constructor(
     private val store: NamazStore,
     private val settings: SettingsRepository,
     private val schedule: PrayerSchedule,
+    private val clock: Clock,
 ) : NamazActivity {
 
     override suspend fun isActiveAt(now: Instant): Boolean {
         if (store.status() is NamazStatus.Active) return true
         val current = settings.current()
-        val today = LocalDate.ofInstant(now, java.time.ZoneId.systemDefault())
+        val today = LocalDate.ofInstant(now, clock.zone)
         val input = HoldInput(schedule.learnedSlots(today), current.unmuteTimes)
         return NamazHold.activeAt(now, schedule.occurrencesAround(today, current), input) is Hold.Holding
     }
