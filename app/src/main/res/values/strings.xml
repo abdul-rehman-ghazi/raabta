@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Raabta</string>
+    <string name="widget_description">Start or end a namaz silence from the home screen</string>
 </resources>
