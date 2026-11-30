@@ -42,4 +42,25 @@ class CountdownTest {
     fun countdown_label_after_end_says_ending_now() {
         assertEquals("Ending now", countdownLabel(0))
     }
+
+    @Test
+    fun countdown_changes_when_a_whole_minute_remains() {
+        val end = Instant.parse("2026-11-30T12:12:30Z")
+
+        assertEquals(30_000, millisUntilCountdownChanges(now, end))
+    }
+
+    @Test
+    fun countdown_on_a_whole_minute_waits_a_full_minute() {
+        val end = Instant.parse("2026-11-30T12:12:00Z")
+
+        assertEquals(60_000, millisUntilCountdownChanges(now, end))
+    }
+
+    @Test
+    fun countdown_past_end_waits_a_full_minute() {
+        val end = Instant.parse("2026-11-30T11:58:00Z")
+
+        assertEquals(60_000, millisUntilCountdownChanges(now, end))
+    }
 }

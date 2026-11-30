@@ -27,6 +27,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,9 @@ class HomeViewModel @Inject constructor(
     private val clock: Clock,
 ) : ViewModel() {
 
+    // Not UI state: only the ticker needs it, to wake when the shown minutes change.
+    private var runningEndsAt: Instant? = null
+
     private val mutableState = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = mutableState.asStateFlow()
 
@@ -69,14 +73,29 @@ class HomeViewModel @Inject constructor(
 
     private suspend fun refreshEveryMinute() {
         while (true) {
-            delay(millisUntilNextMinute())
-            render(stores.settings.current(), stores.runtime.current())
+            delay(millisUntilNextTick())
+            renderCurrentSkippingFailure()
         }
     }
 
-    private fun millisUntilNextMinute(): Long = MILLIS_PER_MINUTE - clock.millis() % MILLIS_PER_MINUTE
+    // A failed render must not escape viewModelScope and crash the app; the next tick tries again.
+    private suspend fun renderCurrentSkippingFailure() {
+        try {
+            renderCurrent()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+        }
+    }
 
-    fun refresh() = viewModelScope.launch { render(stores.settings.current(), stores.runtime.current()) }
+    private fun millisUntilNextTick(): Long {
+        val endsAt = runningEndsAt ?: return MILLIS_PER_MINUTE - clock.millis() % MILLIS_PER_MINUTE
+        return millisUntilCountdownChanges(clock.instant(), endsAt)
+    }
+
+    fun refresh() = viewModelScope.launch { renderCurrent() }
+
+    private suspend fun renderCurrent() = render(stores.settings.current(), stores.runtime.current())
 
     // Without DND access the ringer can't change; say so instead of crashing the screen.
     private val actionFailed = CoroutineExceptionHandler { _, _ ->
@@ -88,6 +107,7 @@ class HomeViewModel @Inject constructor(
     fun endNamaz() = viewModelScope.launch(actionFailed) { services.reactions.endNamazNow() }
 
     private suspend fun render(settings: AppSettings, runtime: RuntimeState) {
+        runningEndsAt = (runtime.namaz as? NamazStatus.Active)?.session?.endsAt
         val audit = services.audit.status(settings)
         mutableState.value = HomeUiState(
             setupCompleted = settings.setupCompleted,
