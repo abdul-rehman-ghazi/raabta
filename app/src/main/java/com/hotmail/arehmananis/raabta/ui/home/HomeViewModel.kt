@@ -1,0 +1,112 @@
+package com.hotmail.arehmananis.raabta.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.hotmail.arehmananis.raabta.namaz.Hold
+import com.hotmail.arehmananis.raabta.namaz.HoldInput
+import com.hotmail.arehmananis.raabta.namaz.NamazController
+import com.hotmail.arehmananis.raabta.namaz.NamazHold
+import com.hotmail.arehmananis.raabta.namaz.NamazStatus
+import com.hotmail.arehmananis.raabta.namaz.PrayerSchedule
+import com.hotmail.arehmananis.raabta.namaz.label
+import com.hotmail.arehmananis.raabta.prayer.LocationSetting
+import com.hotmail.arehmananis.raabta.sound.RingerControl
+import com.hotmail.arehmananis.raabta.sound.RingerMode
+import com.hotmail.arehmananis.raabta.storage.AppSettings
+import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
+import com.hotmail.arehmananis.raabta.storage.RuntimeState
+import com.hotmail.arehmananis.raabta.storage.SettingsRepository
+import com.hotmail.arehmananis.raabta.system.PermissionAudit
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+sealed interface NamazLine {
+    data class Running(val label: String, val endsAt: LocalTime) : NamazLine
+    data class Holding(val label: String, val until: LocalTime) : NamazLine
+    data object Idle : NamazLine
+}
+
+data class HomeUiState(
+    val setupCompleted: Boolean = true,
+    val stateLine: String = "",
+    val namazLine: NamazLine = NamazLine.Idle,
+    val warnings: List<String> = emptyList(),
+    val chosenCount: Int = 0,
+)
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val stores: HomeStores,
+    private val services: HomeServices,
+    private val clock: Clock,
+) : ViewModel() {
+
+    private val mutableState = MutableStateFlow(HomeUiState())
+    val state: StateFlow<HomeUiState> = mutableState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            combine(stores.settings.flow, stores.runtime.flow, ::Pair).collect { (settings, runtime) -> render(settings, runtime) }
+        }
+    }
+
+    fun refresh() = viewModelScope.launch { render(stores.settings.current(), stores.runtime.current()) }
+
+    fun startNamaz() = viewModelScope.launch { services.controller.startFromButton() }
+
+    fun endNamaz() = viewModelScope.launch { services.controller.endNow() }
+
+    private suspend fun render(settings: AppSettings, runtime: RuntimeState) {
+        val audit = services.audit.status(settings)
+        mutableState.value = HomeUiState(
+            setupCompleted = settings.setupCompleted,
+            stateLine = stateLine(services.ringer.currentMode()),
+            namazLine = namazLine(settings, runtime),
+            warnings = warnings(audit.missing.size, audit.alarmsBlockedByDnd, settings, runtime),
+            chosenCount = settings.chosenContacts.size,
+        )
+    }
+
+    private fun stateLine(mode: RingerMode): String = when (mode) {
+        RingerMode.NORMAL -> "Sound on"
+        RingerMode.VIBRATE -> "Vibrate · ring-through on"
+        RingerMode.SILENT -> "Silent · ring-through on"
+    }
+
+    private suspend fun namazLine(settings: AppSettings, runtime: RuntimeState): NamazLine {
+        val namaz = runtime.namaz
+        if (namaz is NamazStatus.Active) return NamazLine.Running(namaz.session.prayer.label(), localTime(namaz.session.endsAt))
+        val today = LocalDate.now(clock)
+        val input = HoldInput(services.schedule.learnedSlots(today), settings.unmuteTimes)
+        val hold = NamazHold.activeAt(clock.instant(), services.schedule.occurrencesAround(today, settings), input)
+        if (hold is Hold.Holding) return NamazLine.Holding(hold.kind.label(), localTime(hold.until))
+        return NamazLine.Idle
+    }
+
+    private fun warnings(missingCount: Int, alarmsBlocked: Boolean, settings: AppSettings, runtime: RuntimeState) = buildList {
+        if (missingCount > 0) add("$missingCount setup item(s) still need your attention.")
+        if (settings.prayer.location == LocationSetting.NotSet) add("Prayer location not set — only the Namaz button works.")
+        if (alarmsBlocked) add("Ring-through may be blocked by Do Not Disturb.")
+        if (runtime.listenerConnectedAt == Instant.EPOCH) add("Call watching not connected.")
+    }
+
+    private fun localTime(at: Instant): LocalTime = LocalTime.ofInstant(at, clock.zone).withSecond(0).withNano(0)
+}
+
+class HomeStores @Inject constructor(val settings: SettingsRepository, val runtime: RuntimeRepository)
+
+class HomeServices @Inject constructor(
+    val controller: NamazController,
+    val audit: PermissionAudit,
+    val ringer: RingerControl,
+    val schedule: PrayerSchedule,
+)
