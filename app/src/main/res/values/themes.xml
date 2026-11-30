@@ -1,3 +1,10 @@
 <resources>
     <style name="Theme.Raabta" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Raabta.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/raabta_green</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_animated</item>
+        <item name="windowSplashScreenAnimationDuration">800</item>
+        <item name="postSplashScreenTheme">@style/Theme.Raabta</item>
+    </style>
 </resources>
