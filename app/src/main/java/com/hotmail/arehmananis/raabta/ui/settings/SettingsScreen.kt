@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,13 +37,12 @@ import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.math.roundToInt
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-private const val TEST_RING_MILLIS = 5_000L
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -62,11 +62,9 @@ class SettingsViewModel @Inject constructor(
 
     fun switchProfile(profile: Profile) = update { it.copy(profile = profile, unmuteTimes = defaultUnmuteTimes(profile)) }
 
-    fun testRing() = viewModelScope.launch {
-        player.start()
-        delay(TEST_RING_MILLIS)
-        player.stop()
-    }
+    fun testRing() = player.testRing()
+
+    fun chooseRepeatWindow(window: Duration) = update { it.copy(repeatWindow = window) }
 }
 
 @Composable
@@ -74,18 +72,25 @@ fun SettingsScreen(back: () -> Unit, viewModel: SettingsViewModel = hiltViewMode
     val settings by viewModel.state.collectAsStateWithLifecycle()
     RaabtaScaffold(title = "Settings", back = back) {
         ProfileSection(settings.profile, viewModel::switchProfile)
-        SectionCard("Repeat callers") {
-            val minutes = settings.repeatWindow.inWholeMinutes
-            Text("A second call within $minutes min rings through.")
-            Slider(
-                value = minutes.toFloat(),
-                onValueChange = { value -> viewModel.update { it.copy(repeatWindow = value.toLong().minutes) } },
-                valueRange = 1f..15f,
-                steps = 13,
-            )
-        }
+        RepeatWindowSection(settings.repeatWindow, viewModel::chooseRepeatWindow)
         ReminderSection(settings.reminderDelay, viewModel::chooseReminderDelay)
         RingtoneSection(settings.ringtone, viewModel::testRing) { choice -> viewModel.update { it.copy(ringtone = choice) } }
+    }
+}
+
+// The slider moves locally while dragging and saves once on release, not on every frame.
+@Composable
+private fun RepeatWindowSection(saved: Duration, save: (Duration) -> Unit) {
+    var dragged by remember(saved) { mutableFloatStateOf(saved.inWholeMinutes.toFloat()) }
+    SectionCard("Repeat callers") {
+        Text("A second call within ${dragged.roundToInt()} min rings through.")
+        Slider(
+            value = dragged,
+            onValueChange = { dragged = it },
+            onValueChangeFinished = { save(dragged.roundToInt().minutes) },
+            valueRange = 1f..15f,
+            steps = 13,
+        )
     }
 }
 

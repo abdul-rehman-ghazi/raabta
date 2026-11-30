@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "RingPlayer"
 private const val RING_CAP_MILLIS = 60_000L
+private const val TEST_RING_MILLIS = 5_000L
 private val VIBRATION_PATTERN = longArrayOf(0, 800, 800)
 
 /**
@@ -46,37 +47,61 @@ class RingPlayer @Inject constructor(
         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
         .build()
 
+    private enum class Ringing { NONE, REAL, TEST }
+
     @Volatile private var ringtone: RingtoneChoice = RingtoneChoice.SystemDefault
     private var player: MediaPlayer? = null
     private var volumeBeforeRing = 0
-    private var playing = false
-    private val capTimeout = Runnable { stopOnMain() }
+    private var ringing = Ringing.NONE
+    private val endTimer = Runnable { stopOnMain() }
 
     init {
         scope.launch { settings.flow.collect { ringtone = it.ringtone } }
     }
 
     override fun start() {
-        mainHandler.post { startOnMain() }
+        mainHandler.post { startRealOnMain() }
     }
 
     override fun stop() {
         mainHandler.post { stopOnMain() }
     }
 
-    private fun startOnMain() {
-        if (playing) return
-        playing = true
+    /** A short sample from settings. It ends itself and never touches a real ring-through. */
+    fun testRing() {
+        mainHandler.post { startTestOnMain() }
+    }
+
+    // A call arriving during a test ring takes it over, so the test's 5 s end can't cut the real ring short.
+    private fun startRealOnMain() {
+        if (ringing == Ringing.REAL) return
+        if (ringing == Ringing.NONE) beginRinging()
+        ringing = Ringing.REAL
+        endAfter(RING_CAP_MILLIS)
+    }
+
+    private fun startTestOnMain() {
+        if (ringing != Ringing.NONE) return
+        beginRinging()
+        ringing = Ringing.TEST
+        endAfter(TEST_RING_MILLIS)
+    }
+
+    private fun beginRinging() {
         raiseAlarmVolume()
         player = startPlayer()
         startVibration()
-        mainHandler.postDelayed(capTimeout, RING_CAP_MILLIS)
+    }
+
+    private fun endAfter(millis: Long) {
+        mainHandler.removeCallbacks(endTimer)
+        mainHandler.postDelayed(endTimer, millis)
     }
 
     private fun stopOnMain() {
-        if (!playing) return
-        playing = false
-        mainHandler.removeCallbacks(capTimeout)
+        if (ringing == Ringing.NONE) return
+        ringing = Ringing.NONE
+        mainHandler.removeCallbacks(endTimer)
         player?.release()
         player = null
         vibrator().cancel()
@@ -89,15 +114,17 @@ class RingPlayer @Inject constructor(
         audioManager.setStreamVolume(AudioManager.STREAM_ALARM, ringVolume(volumeBeforeRing, max), 0)
     }
 
-    // A missing or unreadable ringtone must not stop the ring entirely; vibration still runs.
+    // A missing or unreadable ringtone must not stop the ring entirely; vibration still runs. Preparing can
+    // read and probe the whole file, so it happens off the main thread and playback starts once it's ready.
     private fun startPlayer(): MediaPlayer? =
         try {
             MediaPlayer().apply {
                 setAudioAttributes(alarmAttributes)
                 setDataSource(context, ringtoneUri())
                 isLooping = true
-                prepare()
-                start()
+                setOnPreparedListener(MediaPlayer::start)
+                setOnErrorListener { _, what, extra -> logPlaybackError(what, extra) }
+                prepareAsync()
             }
         } catch (error: IOException) {
             Log.w(TAG, "Ringtone could not play", error)
@@ -107,6 +134,11 @@ class RingPlayer @Inject constructor(
             Log.w(TAG, "Ringtone could not play", error)
             null
         }
+
+    private fun logPlaybackError(what: Int, extra: Int): Boolean {
+        Log.w(TAG, "Ringtone could not play (what=$what, extra=$extra)")
+        return true
+    }
 
     private fun ringtoneUri(): Uri = when (val choice = ringtone) {
         is RingtoneChoice.Picked -> Uri.parse(choice.uri)
