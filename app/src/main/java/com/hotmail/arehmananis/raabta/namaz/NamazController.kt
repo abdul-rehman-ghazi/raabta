@@ -118,7 +118,7 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
     // the phone silent with nothing pending.
     private suspend fun unmute(session: NamazSession): UnmuteOutcome {
         val now = clock.instant()
-        val restored = runCatching { setRinger(session.restoreTo, now) }
+        val restored = runCatching { restoreRinger(session.restoreTo, now) }
         if (restored.isFailure) {
             ports.alarm.scheduleAt(now.plus(unmuteRetry.toJavaDuration()))
             return UnmuteOutcome.NotUnmuted
@@ -132,6 +132,13 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
         ports.store.save(NamazStatus.Inactive)
         ports.alarm.cancel()
         ports.notice.hide()
+    }
+
+    // Android 17 audio hardening drops a ringer change from a background process without throwing, as it does
+    // before the first unlock after a reboot. Ending the session then would leave the phone silent for good.
+    private suspend fun restoreRinger(mode: RingerMode, now: Instant) {
+        setRinger(mode, now)
+        check(ports.ringer.currentMode() == mode) { "Ringer change to $mode was ignored" }
     }
 
     private suspend fun setRinger(mode: RingerMode, now: Instant) {

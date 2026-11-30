@@ -24,11 +24,12 @@ private class FakeStore : NamazStore {
 private class FakeRingerControl(var current: RingerMode, private val store: FakeStore) : RingerControl {
     var expectedWhenSet: ExpectedChange = ExpectedChange.None
     var failing = false
+    var ignoringChanges = false
     override fun currentMode() = current
     override fun setMode(mode: RingerMode) {
         check(!failing) { "DND access not granted" }
         expectedWhenSet = store.expected
-        current = mode
+        if (!ignoringChanges) current = mode
     }
 }
 
@@ -266,6 +267,37 @@ class NamazControllerTest {
         controller.unmuteIfDue()
 
         assertEquals(at("16:11"), (store.status as NamazStatus.Active).let { alarm.scheduledAt })
+    }
+
+    @Test
+    fun unmute_ignored_by_system_keeps_session() = runTest {
+        controller.onUserQuieted(from = RingerMode.NORMAL)
+        clock.now = at("16:10")
+        ringer.ignoringChanges = true
+
+        controller.unmuteIfDue()
+
+        assertIs<NamazStatus.Active>(store.status)
+    }
+
+    @Test
+    fun unmute_ignored_by_system_retries_in_a_minute() = runTest {
+        controller.onUserQuieted(from = RingerMode.NORMAL)
+        clock.now = at("16:10")
+        ringer.ignoringChanges = true
+
+        controller.unmuteIfDue()
+
+        assertEquals(at("16:11"), alarm.scheduledAt)
+    }
+
+    @Test
+    fun unmute_ignored_by_system_reports_not_unmuted() = runTest {
+        controller.onUserQuieted(from = RingerMode.NORMAL)
+        clock.now = at("16:10")
+        ringer.ignoringChanges = true
+
+        assertEquals(UnmuteOutcome.NotUnmuted, controller.unmuteIfDue())
     }
 
     @Test
