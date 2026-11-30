@@ -54,8 +54,10 @@ class CallWatchService : NotificationListenerService() {
         requestRebind(ComponentName(this, CallWatchService::class.java))
     }
 
+    // Every notification on the device arrives here, so only WhatsApp call signals get a coroutine.
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         val signal = WhatsAppCallDetector.classify(sbn.toCallNotification())
+        if (signal == WhatsAppCallSignal.Unrelated) return
         scope.launch { dispatch(signal) }
     }
 
@@ -79,7 +81,7 @@ class CallWatchService : NotificationListenerService() {
         if (phoneStateWatcher != null) return
         val watcher = PhoneStateWatcher(handler, lookup, scope)
         val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
-        ContextCompat.registerReceiver(this, watcher, filter, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, watcher, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         phoneStateWatcher = watcher
     }
 
@@ -87,7 +89,7 @@ class CallWatchService : NotificationListenerService() {
         if (ringerModeWatcher != null) return
         val watcher = RingerModeWatcher(ringerReactions, scope)
         val filter = IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION)
-        ContextCompat.registerReceiver(this, watcher, filter, ContextCompat.RECEIVER_EXPORTED)
+        ContextCompat.registerReceiver(this, watcher, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         ringerModeWatcher = watcher
     }
 

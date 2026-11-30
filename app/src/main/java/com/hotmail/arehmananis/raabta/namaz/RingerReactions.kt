@@ -71,5 +71,10 @@ class RingerModeWatcher(
     private val reactions: RingerReactions,
     private val scope: CoroutineScope,
 ) : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = runAsync(scope) { reactions.onRingerChanged() }
+    // Registering replays the last (sticky) ringer broadcast. sync() already records the current mode, so judging
+    // the replay would treat a change made while nobody was watching as if the owner had just made it.
+    override fun onReceive(context: Context, intent: Intent) {
+        if (isInitialStickyBroadcast) return
+        runAsync(scope) { reactions.onRingerChanged() }
+    }
 }
