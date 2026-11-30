@@ -22,6 +22,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.hotmail.arehmananis.raabta.calls.ChosenContact
+import com.hotmail.arehmananis.raabta.calls.withAdded
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
@@ -38,10 +39,7 @@ class ContactsViewModel @Inject constructor(private val settings: SettingsReposi
     val contacts = settings.flow.map { it.chosenContacts }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun add(contact: ChosenContact) = viewModelScope.launch {
-        settings.update { current ->
-            val others = current.chosenContacts.filterNot { it.displayName == contact.displayName }
-            current.copy(chosenContacts = others + contact)
-        }
+        settings.update { it.copy(chosenContacts = it.chosenContacts.withAdded(contact)) }
     }
 
     fun remove(contact: ChosenContact) = viewModelScope.launch {
@@ -54,7 +52,11 @@ fun ContactsScreen(back: () -> Unit, viewModel: ContactsViewModel = hiltViewMode
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
-        uri?.let { readContact(context, it) }?.let(viewModel::add)
+        if (uri == null) return@rememberLauncherForActivityResult
+        when (val picked = readContact(context, uri)) {
+            is PickedContact.Found -> viewModel.add(picked.contact)
+            PickedContact.Unreadable -> Unit
+        }
     }
     RaabtaScaffold(title = "Chosen contacts", back = back) {
         Text("These people ring through even when the phone is silent, on WhatsApp and normal calls.")
@@ -77,20 +79,29 @@ private fun ContactRow(contact: ChosenContact, remove: () -> Unit) {
     }
 }
 
+private sealed interface PickedContact {
+    data class Found(val contact: ChosenContact) : PickedContact
+    /** The contact was deleted, or the provider returned nothing, between picking and reading. */
+    data object Unreadable : PickedContact
+}
+
 /** Reads the picked contact's name and every phone number, so both WhatsApp and network calls match. */
-private fun readContact(context: Context, contactUri: Uri): ChosenContact? {
+private fun readContact(context: Context, contactUri: Uri): PickedContact {
     val resolver = context.contentResolver
     val projection = arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME)
     val (id, name) = resolver.query(contactUri, projection, null, null, null)?.use { row ->
-        if (!row.moveToFirst()) return null
-        row.getString(0) to row.getString(1)
-    } ?: return null
-    val numbers = resolver.query(
+        if (row.moveToFirst()) row.getString(0) to row.getString(1) else null
+    } ?: return PickedContact.Unreadable
+    return PickedContact.Found(ChosenContact(name, numbersOf(context, id)))
+}
+
+private fun numbersOf(context: Context, contactId: String): List<String> {
+    val numbers = context.contentResolver.query(
         ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
         arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
         "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
-        arrayOf(id),
+        arrayOf(contactId),
         null,
     )?.use { rows -> generateSequence { if (rows.moveToNext()) rows.getString(0) else null }.toList() }.orEmpty()
-    return ChosenContact(name, numbers.distinct())
+    return numbers.distinct()
 }
