@@ -1,8 +1,5 @@
 package com.hotmail.arehmananis.raabta.ui.contacts
 
-import android.content.Context
-import android.net.Uri
-import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +22,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +49,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+private const val NUMBERS_NEED_CONTACTS_ACCESS_NOTE = "Numbers need Contacts access; WhatsApp calls still match by name."
+
 @HiltViewModel
 class ContactsViewModel @Inject constructor(private val settings: SettingsRepository) : ViewModel() {
 
@@ -67,9 +69,12 @@ class ContactsViewModel @Inject constructor(private val settings: SettingsReposi
 fun ContactsScreen(back: () -> Unit, viewModel: ContactsViewModel = hiltViewModel()) {
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var lastPickLackedNumbers by rememberSaveable { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(PickContacts()) { uris ->
-        val found = uris.map { readContact(context, it) }.filterIsInstance<PickedContact.Found>()
-        if (found.isNotEmpty()) viewModel.addAll(found.map { it.contact })
+        val picked = readPickedContacts(context.contentResolver, uris)
+        if (picked.isEmpty()) return@rememberLauncherForActivityResult
+        lastPickLackedNumbers = picked.any { it.numbers.isEmpty() }
+        viewModel.addAll(picked)
     }
     RaabtaScaffold(title = "Chosen contacts", back = back) {
         Text("These people ring through even when the phone is silent, on WhatsApp and normal calls.")
@@ -78,6 +83,7 @@ fun ContactsScreen(back: () -> Unit, viewModel: ContactsViewModel = hiltViewMode
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text("Add from contacts")
         }
+        if (lastPickLackedNumbers) Text(NUMBERS_NEED_CONTACTS_ACCESS_NOTE, style = MaterialTheme.typography.bodySmall)
         SectionCard("Chosen (${contacts.size})") {
             if (contacts.isEmpty()) Text("No one yet.")
             ContactList(contacts, viewModel::remove)
@@ -118,31 +124,4 @@ private fun ContactRow(contact: ChosenContact, position: GroupPosition, remove: 
             }
         }
     }
-}
-
-private sealed interface PickedContact {
-    data class Found(val contact: ChosenContact) : PickedContact
-    /** The contact was deleted, or the provider returned nothing, between picking and reading. */
-    data object Unreadable : PickedContact
-}
-
-/** Reads the picked contact's name and every phone number, so both WhatsApp and network calls match. */
-private fun readContact(context: Context, contactUri: Uri): PickedContact {
-    val resolver = context.contentResolver
-    val projection = arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME)
-    val (id, name) = resolver.query(contactUri, projection, null, null, null)?.use { row ->
-        if (row.moveToFirst()) row.getString(0) to row.getString(1) else null
-    } ?: return PickedContact.Unreadable
-    return PickedContact.Found(ChosenContact(name, numbersOf(context, id)))
-}
-
-private fun numbersOf(context: Context, contactId: String): List<String> {
-    val numbers = context.contentResolver.query(
-        ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-        arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
-        "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
-        arrayOf(contactId),
-        null,
-    )?.use { rows -> generateSequence { if (rows.moveToNext()) rows.getString(0) else null }.toList() }.orEmpty()
-    return numbers.distinct()
 }
