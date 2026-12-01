@@ -15,7 +15,7 @@ fun disclosureFor(item: SetupItem): Disclosure? = when (item) {
         "Contacts",
         "Android only lets Raabta see calls from your saved contacts if it can read your contacts. Raabta uses names " +
             "and numbers to recognise a chosen contact calling, and to match their phone and WhatsApp calls. " +
-            "Your contacts stay on this phone.",
+            "Only the people you choose are saved in Raabta's settings; your contacts stay on this phone.",
     )
     SetupItem.LOCATION -> locationDisclosure()
     SetupItem.DND_ACCESS, SetupItem.NOTIFICATIONS, SetupItem.EXACT_ALARMS, SetupItem.BATTERY -> null
@@ -23,8 +23,8 @@ fun disclosureFor(item: SetupItem): Disclosure? = when (item) {
 
 fun locationDisclosure(): Disclosure = Disclosure(
     "Location",
-    "Raabta uses your approximate location once, to find your city's prayer times. Only the result is saved, " +
-        "on this phone. You can pick your city from the list instead.",
+    "Raabta uses your approximate location once, to work out your prayer times. That approximate position is " +
+        "saved on this phone. You can pick your city from the list instead.",
 )
 
 private const val CALLER_ID_DISCLOSURE =

@@ -39,6 +39,20 @@ class DisclosuresTest {
     }
 
     @Test
+    fun location_disclosure_says_the_position_is_saved() {
+        val body = disclosureFor(SetupItem.LOCATION)!!.body
+
+        assertTrue("position is saved" in body)
+    }
+
+    @Test
+    fun contacts_disclosure_says_chosen_people_are_saved() {
+        val body = disclosureFor(SetupItem.CONTACTS)!!.body
+
+        assertTrue("Only the people you choose are saved" in body)
+    }
+
+    @Test
     fun disclosure_titles_name_the_data() {
         val titles = sensitiveItems.map { disclosureFor(it)!!.title }
 

@@ -7,7 +7,7 @@ permalink: /privacy/
 
 Effective 1 December 2026.
 
-Raabta is an Android app (Android 10 and newer) that silences your phone for namaz and unmutes it afterwards. It is made by Abdul Rehman Ghazi (GitHub: abdul-rehman-ghazi).
+Raabta is an Android app (Android 10 and newer) that brings your phone's sound back after namaz and lets chosen people ring through while it is silent. It is made by Abdul Rehman Ghazi (GitHub: abdul-rehman-ghazi).
 
 ## Summary
 
