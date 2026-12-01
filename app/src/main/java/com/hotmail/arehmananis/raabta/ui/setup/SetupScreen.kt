@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -27,9 +28,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hotmail.arehmananis.raabta.namaz.Profile
 import com.hotmail.arehmananis.raabta.namaz.buttonFallback
 import com.hotmail.arehmananis.raabta.namaz.needsPrayerLocation
+import com.hotmail.arehmananis.raabta.system.Disclosure
 import com.hotmail.arehmananis.raabta.system.SetupIntents
 import com.hotmail.arehmananis.raabta.system.SetupItem
 import com.hotmail.arehmananis.raabta.system.autostartAdvice
+import com.hotmail.arehmananis.raabta.system.disclosureFor
 import com.hotmail.arehmananis.raabta.system.openFirstAvailable
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
 import com.hotmail.arehmananis.raabta.ui.Choices
@@ -89,14 +92,23 @@ private fun SetupRow(item: SetupItem, profile: Profile, openNamazTimes: () -> Un
         requestPhoneStateIfRoleHeld(context, requestPermissions)
     }
     val actions = SetupActions(context, SetupLaunchers(requestPermissions, requestCallerIdRole), openNamazTimes)
+    val disclosureGate = remember { DisclosureGate() }
+    DisclosureHost(disclosureGate)
     SectionCard(title(item, profile)) {
         Explanation(item, profile)
-        FilledTonalButton(onClick = { actions.run(item) }) { Text(if (item == SetupItem.LOCATION) "Set location" else "Allow") }
+        FilledTonalButton(onClick = { disclosureGate.requestOrRun(setupDisclosure(item)) { actions.run(item) } }) {
+            Text(if (item == SetupItem.LOCATION) "Set location" else "Allow")
+        }
         if (item == SetupItem.CALLER_ID) {
-            TextButton(onClick = actions::openDefaultApps) { Text("Open Default apps") }
+            TextButton(onClick = { disclosureGate.requestOrRun(disclosureFor(item), actions::openDefaultApps) }) {
+                Text("Open Default apps")
+            }
         }
     }
 }
+
+// Location is skipped here: its disclosure is shown on the Namaz times screen, right before the permission request.
+private fun setupDisclosure(item: SetupItem): Disclosure? = if (item == SetupItem.LOCATION) null else disclosureFor(item)
 
 // Re-checks the role instead of trusting the result code, which varies by maker; a refusal must not be followed by another prompt.
 private fun requestPhoneStateIfRoleHeld(

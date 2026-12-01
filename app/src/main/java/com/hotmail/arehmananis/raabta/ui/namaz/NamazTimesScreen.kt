@@ -3,9 +3,11 @@ package com.hotmail.arehmananis.raabta.ui.namaz
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationManager
 import android.os.Build
+import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.hotmail.arehmananis.raabta.namaz.LearnedSlot
@@ -42,12 +45,15 @@ import com.hotmail.arehmananis.raabta.prayer.AsrMethod
 import com.hotmail.arehmananis.raabta.prayer.CalcMethod
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
 import com.hotmail.arehmananis.raabta.prayer.PrayerLocation
+import com.hotmail.arehmananis.raabta.system.locationDisclosure
 import com.hotmail.arehmananis.raabta.time.currentClockStyle
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
 import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.MinutesStepper
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
+import com.hotmail.arehmananis.raabta.ui.setup.DisclosureGate
+import com.hotmail.arehmananis.raabta.ui.setup.DisclosureHost
 import java.util.function.Consumer
 import kotlin.time.Duration.Companion.minutes
 
@@ -107,9 +113,11 @@ private fun LocationSection(location: LocationSetting, cities: List<PrayerLocati
     val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) currentLocation(context) { viewModel.setLocation(it) }
     }
+    val disclosureGate = remember { DisclosureGate() }
+    DisclosureHost(disclosureGate)
     SectionCard("Location") {
         Text(if (location is LocationSetting.Chosen) location.location.label else "Not set")
-        Button(onClick = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { askLocationAfterDisclosure(context, disclosureGate, askLocation) }, modifier = Modifier.fillMaxWidth()) {
             Text("Use current location")
         }
         OutlinedTextField(
@@ -124,6 +132,17 @@ private fun LocationSection(location: LocationSetting, cities: List<PrayerLocati
             }
         }
     }
+}
+
+private fun askLocationAfterDisclosure(
+    context: Context,
+    gate: DisclosureGate,
+    askLocation: ManagedActivityResultLauncher<String, Boolean>,
+) {
+    val askAndroid = { askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
+    val alreadyGranted = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+        PackageManager.PERMISSION_GRANTED
+    gate.requestOrRun(locationDisclosure().takeUnless { alreadyGranted }, askAndroid)
 }
 
 @Composable
