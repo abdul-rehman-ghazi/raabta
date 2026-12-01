@@ -113,7 +113,7 @@ Android only shows an incoming phone number to a sideloaded or Play app through 
 
 Declining is fine. WhatsApp ring-through, namaz unmute, learning and sleep all keep working. Raabta never blocks, silences or rejects a call; it only rings through.
 
-Raabta then also asks for **Contacts**, because Android passes a screening app calls from saved contacts only when the user has granted that permission. Without it, calls from your chosen contacts would never reach Raabta. The privacy policy is in [docs/privacy](docs/privacy/index.md). The Play paperwork is in [docs/play](docs/play/).
+Raabta then also asks for **Contacts**, because Android passes a screening app calls from saved contacts only when the user has granted that permission. Without it, calls from your chosen contacts would never reach Raabta. Phone-call ring-through also needs **Notification access**, because that is what notices the call stopping so the ring can end; Raabta does not ring for a phone call while it is off. The privacy policy is in [docs/privacy](docs/privacy/index.md). The Play paperwork is in [docs/play](docs/play/).
 
 ### "App blocked to protect your device"
 

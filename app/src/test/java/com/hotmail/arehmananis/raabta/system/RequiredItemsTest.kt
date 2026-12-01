@@ -51,22 +51,29 @@ class RequiredItemsTest {
     }
 
     @Test
-    fun phone_calls_ring_through_needs_caller_id_and_contacts() {
-        val granted = setOf(SetupItem.CALLER_ID, SetupItem.CONTACTS)
+    fun phone_calls_ring_through_needs_caller_id_contacts_and_notification_access() {
+        val granted = setOf(SetupItem.CALLER_ID, SetupItem.CONTACTS, SetupItem.NOTIFICATION_ACCESS)
 
         assertTrue(phoneCallsRingThrough(granted))
     }
 
     @Test
     fun phone_calls_do_not_ring_through_without_contacts() {
-        val granted = setOf(SetupItem.CALLER_ID)
+        val granted = setOf(SetupItem.CALLER_ID, SetupItem.NOTIFICATION_ACCESS)
 
         assertFalse(phoneCallsRingThrough(granted))
     }
 
     @Test
     fun phone_calls_do_not_ring_through_without_caller_id() {
-        val granted = setOf(SetupItem.CONTACTS)
+        val granted = setOf(SetupItem.CONTACTS, SetupItem.NOTIFICATION_ACCESS)
+
+        assertFalse(phoneCallsRingThrough(granted))
+    }
+
+    @Test
+    fun phone_calls_do_not_ring_through_without_notification_access() {
+        val granted = setOf(SetupItem.CALLER_ID, SetupItem.CONTACTS)
 
         assertFalse(phoneCallsRingThrough(granted))
     }

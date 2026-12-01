@@ -14,9 +14,12 @@ fun requiredItems(granted: Set<SetupItem>, profile: Profile): List<SetupItem> =
 fun optionalItems(granted: Set<SetupItem>, profile: Profile): List<SetupItem> =
     SetupItem.entries.filter { it !in granted && isOptionalFor(it, profile) }
 
-/** Phone-call ring-through needs both: the role supplies the number, and Android only passes saved contacts' calls to it with contacts access. */
+/**
+ * Phone-call ring-through needs all three: the role supplies the number, Android only passes saved contacts' calls
+ * to it with contacts access, and the notification listener is what stops the ring when the call ends.
+ */
 fun phoneCallsRingThrough(granted: Set<SetupItem>): Boolean =
-    SetupItem.CALLER_ID in granted && SetupItem.CONTACTS in granted
+    SetupItem.CALLER_ID in granted && SetupItem.CONTACTS in granted && SetupItem.NOTIFICATION_ACCESS in granted
 
 // Declining Caller ID or Contacts is a supported state, shown by the home status line instead of the attention count.
 private fun isOptionalFor(item: SetupItem, profile: Profile): Boolean = when (item) {

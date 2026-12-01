@@ -20,7 +20,7 @@ Use a phone or emulator running Android 10 or newer.
 4. WhatsApp: with Notification access on and the phone on silent, make a WhatsApp call to the phone from a chosen contact. Raabta rings through. A second WhatsApp call from any contact within 5 minutes also rings through.
 5. Namaz: put the phone on silent near a prayer time, or tap Namaz now on the home screen. The sound returns after that prayer's minutes.
 
-Declining the Caller ID role or Contacts leaves the app working. The home screen then shows "Phone calls won't ring through · WhatsApp still does", with a Set up button.
+Declining the Caller ID role, Contacts or Notification access leaves the app working. The home screen then shows "Phone calls won't ring through · WhatsApp still does", with a Set up button.
 
 ## Testing call screening on an emulator without a SIM
 

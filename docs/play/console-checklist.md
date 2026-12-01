@@ -72,7 +72,7 @@ Privacy:
 Setup asks for a few permissions, and explains each one first:
 - Notification access, to notice WhatsApp calls.
 - Do Not Disturb access, to bring the sound back.
-- Caller ID & spam app, so Android can show Raabta incoming phone numbers. Only one app can hold this role. Declining it keeps WhatsApp ring-through, namaz unmute, learning and sleep working.
+- Caller ID & spam app, so Android can show Raabta incoming phone numbers. Phone-call ring-through also needs Notification access, which stops the ring when the call ends. Only one app can hold this role. Declining it keeps WhatsApp ring-through, namaz unmute, learning and sleep working.
 - Contacts, so Android shows Raabta calls from your saved contacts.
 - Approximate location, once, for prayer times. Optional.
 
