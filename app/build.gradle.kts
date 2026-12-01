@@ -20,7 +20,7 @@ android {
 
     defaultConfig {
         applicationId = "com.hotmail.arehmananis.raabta"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 37
         versionCode = 9
         versionName = "1.2.6"
