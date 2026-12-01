@@ -28,7 +28,6 @@ import kotlinx.coroutines.launch
 class CallWatchService : NotificationListenerService() {
 
     @Inject lateinit var handler: IncomingCallHandler
-    @Inject lateinit var lookup: ContactLookup
     @Inject lateinit var runtime: RuntimeRepository
     @Inject lateinit var clock: Clock
     @Inject lateinit var ringerReactions: RingerReactions
@@ -100,7 +99,7 @@ class CallWatchService : NotificationListenerService() {
 
     private fun registerPhoneStateWatcher() {
         if (phoneStateWatcher != null) return
-        val watcher = PhoneStateWatcher(handler, lookup, scope)
+        val watcher = PhoneStateWatcher(handler, scope)
         val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
         ContextCompat.registerReceiver(this, watcher, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         phoneStateWatcher = watcher

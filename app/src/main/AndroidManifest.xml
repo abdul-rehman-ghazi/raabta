@@ -40,6 +40,15 @@
         </service>
 
         <service
+            android:name=".calls.RingThroughScreeningService"
+            android:exported="true"
+            android:permission="android.permission.BIND_SCREENING_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.CallScreeningService" />
+            </intent-filter>
+        </service>
+
+        <service
             android:name=".namaz.NamazTileService"
             android:exported="true"
             android:icon="@drawable/ic_stat_raabta"

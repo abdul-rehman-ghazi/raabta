@@ -7,37 +7,25 @@ import android.telephony.TelephonyManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-private const val NETWORK_CALL_ID = "tel"
+internal const val NETWORK_CALL_ID = "tel"
 
-/** Registered by [CallWatchService] while it runs; reports network calls to the [IncomingCallHandler]. */
+/** Registered by [CallWatchService] while it runs; tells the [IncomingCallHandler] when a network call ends. */
 class PhoneStateWatcher(
     private val handler: IncomingCallHandler,
-    private val lookup: ContactLookup,
     private val scope: CoroutineScope,
 ) : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val state = intent.getStringExtra(TelephonyManager.EXTRA_STATE) ?: return
-        @Suppress("DEPRECATION") // Still delivered to holders of READ_CALL_LOG; the only number source for a sideloaded app.
-        val number = intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER).orEmpty()
+        // The number now arrives through call screening, so a ringing broadcast has nothing left to add.
+        if (state == TelephonyManager.EXTRA_STATE_RINGING) return
         val pending = goAsync()
         scope.launch {
             try {
-                handle(state, number)
+                handler.onStopped(NETWORK_CALL_ID)
             } finally {
                 pending.finish()
             }
         }
-    }
-
-    private suspend fun handle(state: String, number: String) {
-        if (state == TelephonyManager.EXTRA_STATE_RINGING) return ringing(number)
-        handler.onStopped(NETWORK_CALL_ID)
-    }
-
-    // Android sends RINGING twice: once without the number, then again with it. Only the second one counts.
-    private suspend fun ringing(number: String) {
-        if (number.isBlank()) return
-        handler.onRinging(NETWORK_CALL_ID, CallerKeys.networkCaller(number, lookup.namesFor(number)))
     }
 }
