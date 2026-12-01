@@ -7,8 +7,8 @@ fun disclosureFor(item: SetupItem): Disclosure? = when (item) {
     SetupItem.NOTIFICATION_ACCESS -> Disclosure(
         "Notification access",
         "Raabta reads notifications only to notice incoming WhatsApp calls: the caller's name and whether the call is " +
-            "still ringing. Every other notification is ignored. Nothing is stored or sent anywhere. " +
-            "Raabta has no internet access.",
+            "still ringing. Every other notification is ignored. The caller's name is kept on this phone for 15 minutes " +
+            "to spot repeat callers, then deleted. Raabta has no internet access.",
     )
     SetupItem.CALLER_ID -> Disclosure("Caller ID & spam app", CALLER_ID_DISCLOSURE)
     SetupItem.CONTACTS -> Disclosure(

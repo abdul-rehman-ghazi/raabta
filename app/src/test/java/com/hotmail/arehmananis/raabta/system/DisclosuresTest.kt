@@ -32,6 +32,13 @@ class DisclosuresTest {
     }
 
     @Test
+    fun notification_disclosure_says_caller_names_are_kept_for_15_minutes() {
+        val body = disclosureFor(SetupItem.NOTIFICATION_ACCESS)!!.body
+
+        assertTrue("15 minutes" in body)
+    }
+
+    @Test
     fun disclosure_titles_name_the_data() {
         val titles = sensitiveItems.map { disclosureFor(it)!!.title }
 
