@@ -59,7 +59,7 @@ data class HomeUiState(
     val namazLine: NamazLine,
     val warnings: List<String>,
     val chosenCount: Int,
-    val phoneCallsRingThrough: Boolean,
+    val ringThroughNotice: String?,
 )
 
 sealed interface HomeScreenState {
@@ -154,7 +154,7 @@ class HomeViewModel @Inject constructor(
                 namazLine = namazLine(settings, runtime),
                 warnings = warnings(audit.missing.size, audit.alarmsBlockedByDnd, settings, runtime) + actionWarnings.value,
                 chosenCount = settings.chosenContacts.size,
-                phoneCallsRingThrough = audit.phoneCallsRingThrough,
+                ringThroughNotice = audit.ringThroughNotice,
             ),
         )
     }

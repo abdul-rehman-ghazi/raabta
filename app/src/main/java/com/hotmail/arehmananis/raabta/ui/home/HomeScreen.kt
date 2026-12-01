@@ -74,8 +74,9 @@ private fun SetupRedirect(setupCompleted: Boolean, openSetup: () -> Unit) {
 
 @Composable
 private fun NamazControls(home: HomeUiState, viewModel: HomeViewModel, openSetup: () -> Unit) {
-    val phoneCallsFooter: (@Composable () -> Unit)? = if (home.phoneCallsRingThrough) null else ({ PhoneCallsFooter(openSetup) })
-    StatusCard(home.soundStatus, home.namazLine, viewModel::endNamaz, phoneCallsFooter)
+    val notice = home.ringThroughNotice
+    val ringThroughFooter: (@Composable () -> Unit)? = notice?.let { { RingThroughFooter(it, openSetup) } }
+    StatusCard(home.soundStatus, home.namazLine, viewModel::endNamaz, ringThroughFooter)
     if (home.namazLine is NamazLine.Running) return
     val height = if (home.warnings.isNotEmpty()) NamazButtonHeightWithWarnings else NamazButtonHeight
     NamazNowButton(height, viewModel::startNamaz)

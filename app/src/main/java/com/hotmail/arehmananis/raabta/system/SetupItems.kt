@@ -15,11 +15,14 @@ fun optionalItems(granted: Set<SetupItem>, profile: Profile): List<SetupItem> =
     SetupItem.entries.filter { it !in granted && isOptionalFor(it, profile) }
 
 /**
- * Phone-call ring-through needs all three: the role supplies the number, Android only passes saved contacts' calls
- * to it with contacts access, and the notification listener is what stops the ring when the call ends.
+ * Why phone calls won't ring through, or null when they will. Without notification access nothing stops the ring
+ * (and WhatsApp calls are not noticed either); without the role or contacts access Android hides the number.
  */
-fun phoneCallsRingThrough(granted: Set<SetupItem>): Boolean =
-    SetupItem.CALLER_ID in granted && SetupItem.CONTACTS in granted && SetupItem.NOTIFICATION_ACCESS in granted
+fun ringThroughNotice(granted: Set<SetupItem>): String? = when {
+    SetupItem.NOTIFICATION_ACCESS !in granted -> "Calls won't ring through · Notification access is off"
+    SetupItem.CALLER_ID !in granted || SetupItem.CONTACTS !in granted -> "Phone calls won't ring through · WhatsApp still does"
+    else -> null
+}
 
 // Declining Caller ID or Contacts is a supported state, shown by the home status line instead of the attention count.
 private fun isOptionalFor(item: SetupItem, profile: Profile): Boolean = when (item) {

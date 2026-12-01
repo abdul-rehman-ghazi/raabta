@@ -236,10 +236,10 @@ private fun EndNamazButton(palette: CardPalette, endNamaz: () -> Unit) {
 
 /** Plain text in the card's own content colour, so it reads on every card palette. */
 @Composable
-internal fun PhoneCallsFooter(openSetup: () -> Unit) {
+internal fun RingThroughFooter(notice: String, openSetup: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
         Text(
-            "Phone calls won't ring through · WhatsApp still does",
+            notice,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.weight(1f),
         )

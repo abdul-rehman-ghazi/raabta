@@ -3,6 +3,7 @@ package com.hotmail.arehmananis.raabta.system
 import com.hotmail.arehmananis.raabta.namaz.Profile
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 
@@ -51,31 +52,22 @@ class RequiredItemsTest {
     }
 
     @Test
-    fun phone_calls_ring_through_needs_caller_id_contacts_and_notification_access() {
-        val granted = setOf(SetupItem.CALLER_ID, SetupItem.CONTACTS, SetupItem.NOTIFICATION_ACCESS)
+    fun notice_names_notification_access_when_listener_is_off() {
+        val granted = SetupItem.entries.toSet() - SetupItem.NOTIFICATION_ACCESS
 
-        assertTrue(phoneCallsRingThrough(granted))
+        assertEquals("Calls won't ring through · Notification access is off", ringThroughNotice(granted))
     }
 
     @Test
-    fun phone_calls_do_not_ring_through_without_contacts() {
-        val granted = setOf(SetupItem.CALLER_ID, SetupItem.NOTIFICATION_ACCESS)
+    fun notice_says_whatsapp_still_rings_when_only_caller_id_is_missing() {
+        val granted = SetupItem.entries.toSet() - SetupItem.CALLER_ID
 
-        assertFalse(phoneCallsRingThrough(granted))
+        assertEquals("Phone calls won't ring through · WhatsApp still does", ringThroughNotice(granted))
     }
 
     @Test
-    fun phone_calls_do_not_ring_through_without_caller_id() {
-        val granted = setOf(SetupItem.CONTACTS, SetupItem.NOTIFICATION_ACCESS)
-
-        assertFalse(phoneCallsRingThrough(granted))
-    }
-
-    @Test
-    fun phone_calls_do_not_ring_through_without_notification_access() {
-        val granted = setOf(SetupItem.CALLER_ID, SetupItem.CONTACTS)
-
-        assertFalse(phoneCallsRingThrough(granted))
+    fun no_notice_when_everything_is_granted() {
+        assertNull(ringThroughNotice(SetupItem.entries.toSet()))
     }
 
     @Test

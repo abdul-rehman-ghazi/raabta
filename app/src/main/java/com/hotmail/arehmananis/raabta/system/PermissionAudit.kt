@@ -17,7 +17,7 @@ data class SetupStatus(
     val missing: List<SetupItem>,
     val optional: List<SetupItem>,
     val alarmsBlockedByDnd: Boolean,
-    val phoneCallsRingThrough: Boolean,
+    val ringThroughNotice: String?,
 )
 
 class PermissionAudit @Inject constructor(
@@ -32,7 +32,7 @@ class PermissionAudit @Inject constructor(
             missing = requiredItems(granted, settings.profile),
             optional = optionalItems(granted, settings.profile),
             alarmsBlockedByDnd = alarmsBlockedByDnd(),
-            phoneCallsRingThrough = phoneCallsRingThrough(granted),
+            ringThroughNotice = ringThroughNotice(granted),
         )
     }
 
