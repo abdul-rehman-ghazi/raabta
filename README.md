@@ -11,10 +11,10 @@
 
 <p align="center">
   <a href="https://github.com/abdul-rehman-ghazi/raabta/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/abdul-rehman-ghazi/raabta?label=download&color=0E4D3C"></a>
-  <img alt="Android 8+ · built for Android 17" src="https://img.shields.io/badge/Android-8%2B%20·%20built%20for%2017-D4A73A">
+  <img alt="Android 10+ · built for Android 17" src="https://img.shields.io/badge/Android-10%2B%20·%20built%20for%2017-D4A73A">
   <img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-0E4D3C">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-0E4D3C">
-  <img alt="169 JVM tests" src="https://img.shields.io/badge/tests-169%20JVM-D4A73A">
+  <img alt="328 JVM tests" src="https://img.shields.io/badge/tests-328%20JVM-D4A73A">
 </p>
 
 ---
@@ -61,7 +61,7 @@ Android has no API for most of this, so Raabta gets there indirectly:
 ## Architecture
 
 ```
-calls/     WhatsApp + phone-state watching → RingDecider → Ringer
+calls/     WhatsApp watching + call screening (CallScreeningService) → RingDecider → Ringer
 namaz/     classifier · controller · learned slots · holds · unmute alarm
 reminder/  ordinary-silence reminder policy
 prayer/    Adhan prayer times, Hijri calendar, Ramadan
@@ -74,7 +74,7 @@ ui/        Compose + Navigation 3, MVVM with StateFlow
 - **Android sits behind small ports** (`RingerControl`, `UnmuteAlarm`, `NamazStore`…), so the controller is tested against fakes, including one that simulates the system ignoring a ringer change.
 - **One mutex per controller.** Ringer broadcasts, alarms, the Quick Settings tile and notification actions all arrive at once, and an unserialised read-then-save could restore the wrong mode.
 
-**Stack:** Kotlin 2.4 · AGP 9.5 · Gradle 9.9 · Jetpack Compose (BOM 2026.11) with Material 3 · Navigation 3 · Hilt · KSP · Room · DataStore · kotlinx.serialization · [Adhan](https://github.com/batoulapps/adhan-java) · compileSdk/targetSdk 37, minSdk 26.
+**Stack:** Kotlin 2.4 · AGP 9.5 · Gradle 9.9 · Jetpack Compose (BOM 2026.11) with Material 3 · Navigation 3 · Hilt · KSP · Room · DataStore · kotlinx.serialization · [Adhan](https://github.com/batoulapps/adhan-java) · compileSdk/targetSdk 37, minSdk 29.
 
 ## Build it
 
@@ -83,7 +83,7 @@ You need JDK 17+ and the Android SDK with API 37.
 ```bash
 git clone https://github.com/abdul-rehman-ghazi/raabta.git
 cd raabta
-./gradlew :app:testDebugUnitTest   # 169 JVM tests
+./gradlew :app:testDebugUnitTest   # 328 JVM tests
 ./gradlew :app:installDebug        # onto a device or emulator
 ```
 
@@ -100,7 +100,20 @@ adb shell dumpsys vibrator_manager | grep -A3 CurrentVibration
 
 ## Install
 
-Grab the APK from [**Releases**](https://github.com/abdul-rehman-ghazi/raabta/releases/latest) and sideload it. Setup walks through each permission. Notification access may first need *App info › ⋮ › Allow restricted settings*, as it does for any sideloaded app.
+**Android 10 or newer.** Setup walks through each permission.
+
+- **Google Play:** coming soon. Raabta is not on Google Play yet, and this section will link to it once it is live.
+- **GitHub releases:** grab the APK from [**Releases**](https://github.com/abdul-rehman-ghazi/raabta/releases/latest) and sideload it. Notification access may first need *App info › ⋮ › Allow restricted settings*, as it does for any sideloaded app.
+
+Both are signed with the same key, so either source can update the other.
+
+### Why setup asks to be your Caller ID app
+
+Android only shows an incoming phone number to a sideloaded or Play app through the **Caller ID & spam app** role. Without it Raabta can't tell who is calling. Only one app can hold the role, so if you use Truecaller or a similar app, you have to choose.
+
+Declining is fine. WhatsApp ring-through, namaz unmute, learning and sleep all keep working. Raabta never blocks, silences or rejects a call; it only rings through.
+
+Raabta then also asks for **Contacts**, because Android passes a screening app calls from saved contacts only when the user has granted that permission. Without it, calls from your chosen contacts would never reach Raabta. The privacy policy is in [docs/privacy](docs/privacy/index.md). The Play paperwork is in [docs/play](docs/play/).
 
 ### "App blocked to protect your device"
 
@@ -113,7 +126,7 @@ In some countries Google Play Protect blocks *every* app installed from a browse
 
 Or install from a computer with `adb install raabta-vX.Y.Z.apk`, which this check doesn't apply to. Before installing, you can compare the APK's SHA-256 with the one in its release notes; the source for every release is in this repo.
 
-> Raabta is a personal, sideloaded app and isn't on the Play Store. It reads WhatsApp notifications and the call log on your device only. Nothing leaves the phone.
+> Raabta reads WhatsApp call notifications and the numbers of incoming phone calls on your device only. It has no internet permission, so nothing leaves the phone.
 
 ## Read more
 
