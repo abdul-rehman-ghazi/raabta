@@ -16,11 +16,12 @@ fun optionalItems(granted: Set<SetupItem>, profile: Profile): List<SetupItem> =
 
 /**
  * Why phone calls won't ring through, or null when they will. Without notification access nothing stops the ring
- * (and WhatsApp calls are not noticed either); without the role or contacts access Android hides the number.
+ * (and WhatsApp calls are not noticed either); without the role Android hides every number, and without contacts access it hides saved contacts' numbers.
  */
 fun ringThroughNotice(granted: Set<SetupItem>): String? = when {
     SetupItem.NOTIFICATION_ACCESS !in granted -> "Calls won't ring through · Notification access is off"
-    SetupItem.CALLER_ID !in granted || SetupItem.CONTACTS !in granted -> "Phone calls won't ring through · WhatsApp still does"
+    SetupItem.CALLER_ID !in granted -> "Phone calls won't ring through · WhatsApp still does"
+    SetupItem.CONTACTS !in granted -> "Saved contacts' phone calls won't ring through · WhatsApp still does"
     else -> null
 }
 

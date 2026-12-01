@@ -14,7 +14,10 @@ fun readPickedContacts(resolver: ContentResolver, uris: List<Uri>): List<ChosenC
         if (uri.host == ContactsPickerSessionContract.AUTHORITY) readSession(resolver, uri) else readContact(resolver, uri)
     }
 
-/** One row per picked phone number, so a contact appears once for each of its numbers the person ticked. */
+/**
+ * One row per picked phone number, so a contact appears once for each of its numbers the person ticked.
+ * A row with no contact id can't be grouped and is skipped; a contact with no name is shown by its number.
+ */
 internal fun chosenContactsFrom(sessionRows: Cursor): List<ChosenContact> {
     val idColumn = sessionRows.getColumnIndexOrThrow(ContactsContract.Data.CONTACT_ID)
     val nameColumn = sessionRows.getColumnIndexOrThrow(ContactsContract.Data.DISPLAY_NAME)
@@ -22,17 +25,23 @@ internal fun chosenContactsFrom(sessionRows: Cursor): List<ChosenContact> {
     val namesById = linkedMapOf<String, String>()
     val numbersById = linkedMapOf<String, LinkedHashSet<String>>()
     while (sessionRows.moveToNext()) {
-        val id = sessionRows.getString(idColumn)
-        namesById.getOrPut(id) { sessionRows.getString(nameColumn) }
-        val numbers = numbersById.getOrPut(id) { linkedSetOf() }
-        sessionRows.getString(numberColumn)?.let(numbers::add)
+        val id = sessionRows.getString(idColumn) ?: continue
+        val number = sessionRows.getString(numberColumn)
+        val name = sessionRows.getString(nameColumn) ?: number ?: continue
+        namesById.putIfAbsent(id, name)
+        number?.let(numbersById.getOrPut(id) { linkedSetOf() }::add)
     }
-    return namesById.map { (id, name) -> ChosenContact(name, numbersById.getValue(id).toList()) }
+    return namesById.map { (id, name) -> ChosenContact(name, numbersById[id]?.toList().orEmpty()) }
 }
 
 private fun readSession(resolver: ContentResolver, sessionUri: Uri): List<ChosenContact> {
     val projection = arrayOf(ContactsContract.Data.CONTACT_ID, ContactsContract.Data.DISPLAY_NAME, Phone.NUMBER)
-    return resolver.query(sessionUri, projection, null, null, null)?.use(::chosenContactsFrom).orEmpty()
+    // A session ends when the picker closes, and Android then refuses the read; no contacts were picked.
+    return try {
+        resolver.query(sessionUri, projection, null, null, null)?.use(::chosenContactsFrom).orEmpty()
+    } catch (_: SecurityException) {
+        emptyList()
+    }
 }
 
 /** The picked contact's name and every phone number, so both WhatsApp and network calls match. */

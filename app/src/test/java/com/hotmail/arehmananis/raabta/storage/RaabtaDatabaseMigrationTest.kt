@@ -13,7 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** Room's MigrationTestHelper needs exported schemas, so the old-version files is built with raw SQLite. */
+/** Room's MigrationTestHelper needs exported schemas, so the old-version files are built with raw SQLite. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class RaabtaDatabaseMigrationTest {

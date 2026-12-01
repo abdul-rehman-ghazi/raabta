@@ -86,6 +86,30 @@ class PickedContactReaderTest {
     }
 
     @Test
+    fun a_session_row_without_a_contact_id_is_skipped() {
+        val rows = MatrixCursor(sessionColumns).apply {
+            addRow(arrayOf(null, "Ghost", "+923000000000"))
+            addRow(arrayOf("1", "Ammi", "+923001234567"))
+        }
+
+        assertEquals(listOf(ChosenContact("Ammi", listOf("+923001234567"))), chosenContactsFrom(rows))
+    }
+
+    @Test
+    fun a_session_row_without_a_name_falls_back_to_its_number() {
+        val rows = MatrixCursor(sessionColumns).apply { addRow(arrayOf("1", null, "+923001234567")) }
+
+        assertEquals(listOf(ChosenContact("+923001234567", listOf("+923001234567"))), chosenContactsFrom(rows))
+    }
+
+    @Test
+    fun a_session_that_cannot_be_read_gives_no_contacts() {
+        ShadowContentResolver.registerProviderInternal(sessionAuthority, FakeProvider { throw SecurityException("session expired") })
+
+        assertEquals(emptyList(), readPickedContacts(resolver, listOf(sessionUri)))
+    }
+
+    @Test
     fun a_session_uri_is_read_through_the_picker_session() {
         val contacts = readPickedContacts(resolver, listOf(sessionUri))
 

@@ -30,8 +30,9 @@ private const val TEST_RING_MILLIS = 5_000L
 private val VIBRATION_PATTERN = longArrayOf(0, 800, 800)
 
 /**
- * Plays ring-through on the alarm stream: it sounds while the ringer is silent, and Android 17 exempts
- * USAGE_ALARM audio from background-audio hardening when the app holds the exact-alarm permission.
+ * Plays ring-through on the alarm stream, so it sounds while the ringer is silent. It can start from the background
+ * because Android keeps Raabta's notification listener bound; Android 17 also exempts alarm-usage audio from
+ * background-audio hardening for apps holding the exact-alarm permission.
  */
 @Singleton
 class RingPlayer @Inject constructor(

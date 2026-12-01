@@ -13,6 +13,7 @@ import com.hotmail.arehmananis.raabta.BuildConfig
 import com.hotmail.arehmananis.raabta.di.ApplicationScope
 import com.hotmail.arehmananis.raabta.namaz.RingerModeWatcher
 import com.hotmail.arehmananis.raabta.namaz.RingerReactions
+import com.hotmail.arehmananis.raabta.ring.Ringer
 import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Clock
@@ -32,6 +33,7 @@ class CallWatchService : NotificationListenerService() {
     @Inject lateinit var clock: Clock
     @Inject lateinit var ringerReactions: RingerReactions
     @Inject lateinit var health: ListenerHealth
+    @Inject lateinit var ringer: Ringer
     @Inject lateinit var recovery: WatchRecovery
     @Inject @ApplicationScope lateinit var scope: CoroutineScope
 
@@ -51,6 +53,9 @@ class CallWatchService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         health.connected = false
+        // The watchers that would end a ring are unregistered next, so a ring in progress has to be stopped here.
+        ringer.stop()
+        scope.launch { handler.reset() }
         unregisterWatchers()
         requestRebind(ComponentName(this, CallWatchService::class.java))
     }

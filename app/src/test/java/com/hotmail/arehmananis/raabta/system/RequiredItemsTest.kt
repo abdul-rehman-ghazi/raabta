@@ -66,6 +66,13 @@ class RequiredItemsTest {
     }
 
     @Test
+    fun notice_names_saved_contacts_when_only_contacts_is_missing() {
+        val granted = SetupItem.entries.toSet() - SetupItem.CONTACTS
+
+        assertEquals("Saved contacts' phone calls won't ring through · WhatsApp still does", ringThroughNotice(granted))
+    }
+
+    @Test
     fun no_notice_when_everything_is_granted() {
         assertNull(ringThroughNotice(SetupItem.entries.toSet()))
     }

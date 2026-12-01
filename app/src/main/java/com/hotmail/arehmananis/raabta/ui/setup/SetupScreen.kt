@@ -176,6 +176,7 @@ private fun Explanation(item: SetupItem, profile: Profile) = when (item) {
     SetupItem.CONTACTS -> Hint("Android only shows Raabta calls from saved contacts if it can read contacts.")
     SetupItem.BATTERY -> Hint("Find Raabta in the list (choose All apps if it isn't shown) and pick \"Unrestricted\" or \"Don't optimise\", whichever your phone shows.")
     SetupItem.LOCATION -> Hint(locationHint(profile))
+    SetupItem.EXACT_ALARMS -> Hint("Lets Raabta unmute exactly on time. Without it, the sound may come back a few minutes late.")
     else -> Unit
 }
 
