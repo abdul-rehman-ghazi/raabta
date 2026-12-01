@@ -14,3 +14,11 @@ fun screenedNumber(direction: Int, handle: Uri?): String? {
 
 /** Raabta only observes calls: this response lets every call ring, be logged and be notified as if it were not screened. */
 fun allowUnchanged(): CallScreeningService.CallResponse = CallScreeningService.CallResponse.Builder().build()
+
+/**
+ * A phone-call ring is only started when Raabta will also be told the call ended: that signal needs the
+ * notification listener (which hosts the receiver) and READ_PHONE_STATE (which Android requires to deliver it).
+ */
+data class PhoneRingReadiness(val listenerConnected: Boolean, val phoneStateGranted: Boolean) {
+    fun canRing(): Boolean = listenerConnected && phoneStateGranted
+}

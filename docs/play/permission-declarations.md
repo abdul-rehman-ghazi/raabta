@@ -22,7 +22,7 @@ The quoted sentence is verbatim from the `CallScreeningService.onScreenCall` doc
 
 ## READ_PHONE_STATE
 
-> Raabta reads only whether a call is ringing, answered or ended. It uses this to stop the ring-through the moment the call stops ringing. It reads no number, identity or other phone data through this permission. It is requested after an in-app disclosure, and the app works without it for everything except ending the ring promptly.
+> Raabta reads only whether a call is ringing, answered or ended. It uses this to stop the ring-through the moment the call stops ringing. It reads no number, identity or other phone data through this permission. It is requested after an in-app disclosure. Without it, phone-call ring-through is off, because Raabta could not tell when to stop the ring; WhatsApp ring-through, namaz unmute, learning and sleep hours still work.
 
 Check in Play Console: whether the form asks for a declaration for this permission. None was found in the policy pages reviewed.
 

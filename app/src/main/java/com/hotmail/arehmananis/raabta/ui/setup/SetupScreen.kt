@@ -133,7 +133,7 @@ private class SetupActions(
     fun run(item: SetupItem) = when (item) {
         SetupItem.NOTIFICATION_ACCESS -> context.openFirstAvailable(SetupIntents.notificationAccess(context))
         SetupItem.DND_ACCESS -> context.openFirstAvailable(SetupIntents.dndAccess(context))
-        SetupItem.CALLER_ID -> requestCallerIdRole()
+        SetupItem.CALLER_ID -> if (holdsCallerIdRole()) openPhonePermission() else requestCallerIdRole()
         SetupItem.CONTACTS -> launchers.requestPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
         SetupItem.NOTIFICATIONS -> launchers.requestPermissions.launch(notificationPermission())
         SetupItem.EXACT_ALARMS -> context.openFirstAvailable(SetupIntents.exactAlarms(context))
@@ -142,6 +142,12 @@ private class SetupActions(
     }
 
     fun openDefaultApps() = context.openFirstAvailable(SetupIntents.callerIdApp(context))
+
+    // The role is held, so this row is only shown because Phone is off; a role dialog or permission prompt would do nothing.
+    private fun openPhonePermission() = context.openFirstAvailable(listOf(SetupIntents.appDetails(context)))
+
+    private fun holdsCallerIdRole(): Boolean =
+        context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
 
     private fun requestCallerIdRole() {
         val roleManager = context.getSystemService(RoleManager::class.java)
