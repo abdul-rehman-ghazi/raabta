@@ -10,13 +10,6 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Entity(tableName = "call_record")
-data class CallRecordEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
-    val callerKeys: String,
-    val atMillis: Long,
-)
-
 @Entity(tableName = "silence_observation")
 data class SilenceObservationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -27,13 +20,6 @@ data class SilenceObservationEntity(
 )
 
 @Dao
-interface CallRecordDao {
-    @Insert suspend fun insert(entity: CallRecordEntity)
-    @Query("SELECT * FROM call_record WHERE atMillis >= :fromMillis") suspend fun since(fromMillis: Long): List<CallRecordEntity>
-    @Query("DELETE FROM call_record WHERE atMillis < :millis") suspend fun deleteBefore(millis: Long)
-}
-
-@Dao
 interface ObservationDao {
     @Insert suspend fun insert(entity: SilenceObservationEntity): Long
     @Query("UPDATE silence_observation SET verdict = :verdict WHERE id = :id") suspend fun setVerdict(id: Long, verdict: String)
@@ -42,9 +28,8 @@ interface ObservationDao {
     @Query("DELETE FROM silence_observation WHERE kind = :kind") suspend fun deleteSlot(kind: String)
 }
 
-@Database(entities = [CallRecordEntity::class, SilenceObservationEntity::class], version = 2, exportSchema = false)
+@Database(entities = [SilenceObservationEntity::class], version = 3, exportSchema = false)
 abstract class RaabtaDatabase : RoomDatabase() {
-    abstract fun callRecordDao(): CallRecordDao
     abstract fun observationDao(): ObservationDao
 }
 
@@ -61,5 +46,12 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         )
         db.execSQL("DROP TABLE silence_observation")
         db.execSQL("ALTER TABLE silence_observation_v2 RENAME TO silence_observation")
+    }
+}
+
+/** Recent calls now live in calls.db, which is kept out of backups; the few minutes of history in the old table are not worth copying. */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("DROP TABLE IF EXISTS call_record")
     }
 }
