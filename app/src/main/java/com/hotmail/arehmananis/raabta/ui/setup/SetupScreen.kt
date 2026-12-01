@@ -157,7 +157,7 @@ private fun title(item: SetupItem, profile: Profile): String = when (item) {
     SetupItem.CONTACTS -> "Contacts (who is calling)"
     SetupItem.NOTIFICATIONS -> "Notifications"
     SetupItem.EXACT_ALARMS -> "Alarms & reminders (unmute on time)"
-    SetupItem.BATTERY -> "Battery: don't optimise"
+    SetupItem.BATTERY -> "Battery: no restrictions"
     SetupItem.LOCATION -> if (profile.needsPrayerLocation()) "Prayer location" else "Prayer location (optional)"
 }
 
@@ -168,7 +168,7 @@ private fun Explanation(item: SetupItem, profile: Profile) = when (item) {
     SetupItem.CALLER_ID ->
         Hint("Without it, phone calls won't ring through. WhatsApp ring-through, namaz unmute, learning and sleep all still work.")
     SetupItem.CONTACTS -> Hint("Android only shows Raabta calls from saved contacts if it can read contacts.")
-    SetupItem.BATTERY -> Hint("Find Raabta in the list (choose All apps if it isn't shown) and pick \"Don't optimise\".")
+    SetupItem.BATTERY -> Hint("Find Raabta in the list (choose All apps if it isn't shown) and pick \"Unrestricted\" or \"Don't optimise\", whichever your phone shows.")
     SetupItem.LOCATION -> Hint(locationHint(profile))
     else -> Unit
 }
