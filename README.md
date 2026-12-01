@@ -14,7 +14,7 @@
   <img alt="Android 10+ · built for Android 17" src="https://img.shields.io/badge/Android-10%2B%20·%20built%20for%2017-D4A73A">
   <img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-0E4D3C">
   <img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-Material%203-0E4D3C">
-  <img alt="328 JVM tests" src="https://img.shields.io/badge/tests-328%20JVM-D4A73A">
+  <img alt="337 JVM tests" src="https://img.shields.io/badge/tests-337%20JVM-D4A73A">
 </p>
 
 ---
@@ -83,7 +83,7 @@ You need JDK 17+ and the Android SDK with API 37.
 ```bash
 git clone https://github.com/abdul-rehman-ghazi/raabta.git
 cd raabta
-./gradlew :app:testDebugUnitTest   # 328 JVM tests
+./gradlew :app:testDebugUnitTest   # 337 JVM tests
 ./gradlew :app:installDebug        # onto a device or emulator
 ```
 
