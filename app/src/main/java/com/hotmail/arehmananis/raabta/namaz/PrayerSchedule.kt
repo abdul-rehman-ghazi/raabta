@@ -22,7 +22,7 @@ class PrayerSchedule @Inject constructor(
         val location = settings.prayer.location as? LocationSetting.Chosen ?: return emptyList()
         val setup = PrayerSetup(location.location, settings.prayer.method, settings.prayer.asr)
         return listOf(today.minusDays(1), today).flatMap { date ->
-            val day = DayContext(settings.profile, settings.weekendDays, isRamadanNight(settings.ramadanMode, date, hijri))
+            val day = DayContext(settings.profile, isRamadanNight(settings.ramadanMode, date, hijri))
             PrayerOccurrences.of(calculator.timesFor(date, setup), day)
         }
     }

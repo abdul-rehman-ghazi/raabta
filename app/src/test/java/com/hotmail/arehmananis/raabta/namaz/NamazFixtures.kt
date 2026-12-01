@@ -5,7 +5,7 @@ import java.time.Instant
 fun at(time: String): Instant = Instant.parse("2026-11-30T${time}:00Z")
 
 fun occurrence(kind: NamazKind, start: String, cap: String) =
-    PrayerOccurrence(kind, DayType.WEEKDAY, at(start), at(cap))
+    PrayerOccurrence(kind, at(start), at(cap))
 
 val maghrib = occurrence(NamazKind.MAGHRIB, start = "17:40", cap = "19:10")
 val asr = occurrence(NamazKind.ASR, start = "15:40", cap = "17:40")

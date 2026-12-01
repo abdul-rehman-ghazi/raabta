@@ -15,11 +15,6 @@ fun NamazKind.label(): String = when (this) {
     NamazKind.RAMADAN_ISHA -> "Isha (Ramadan)"
 }
 
-fun DayType.label(): String = when (this) {
-    DayType.WEEKDAY -> "weekdays"
-    DayType.WEEKEND -> "weekends"
-}
-
 fun SessionPrayer.label(): String = when (this) {
     is SessionPrayer.Known -> kind.label()
     SessionPrayer.Unmatched -> "Namaz"

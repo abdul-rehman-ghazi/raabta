@@ -55,8 +55,8 @@ class SettingsNamazContext @Inject constructor(
         return ClassifyInput(at, windows, slots, sleepActive)
     }
 
-    override suspend fun unmuteFor(kind: NamazKind, dayType: DayType): Duration =
-        settings.current().unmuteTimes[kind]?.forDay(dayType) ?: unknownPrayerFallback
+    override suspend fun unmuteFor(kind: NamazKind): Duration =
+        settings.current().unmuteTimes[kind] ?: unknownPrayerFallback
 
     override suspend fun unmatchedButtonLength(): Duration = settings.current().profile.buttonFallback()
 }

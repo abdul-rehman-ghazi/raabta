@@ -10,24 +10,24 @@ class NamazModelsTest {
 
     @Test
     fun male_defaults_match_spec() {
-        val weekdayMinutes = defaultUnmuteTimes(Profile.MALE).mapValues { it.value.weekday.inWholeMinutes }
+        val minutes = defaultUnmuteTimes(Profile.MALE).mapValues { it.value.inWholeMinutes }
 
         val expected = mapOf(
             NamazKind.FAJR to 20L, NamazKind.DHUHR to 25L, NamazKind.JUMUAH to 50L, NamazKind.ASR to 20L,
             NamazKind.MAGHRIB to 15L, NamazKind.ISHA to 25L, NamazKind.RAMADAN_ISHA to 90L,
         )
-        assertEquals(expected, weekdayMinutes)
+        assertEquals(expected, minutes)
     }
 
     @Test
     fun female_defaults_match_spec() {
-        val weekendMinutes = defaultUnmuteTimes(Profile.FEMALE).mapValues { it.value.weekend.inWholeMinutes }
+        val minutes = defaultUnmuteTimes(Profile.FEMALE).mapValues { it.value.inWholeMinutes }
 
         val expected = mapOf(
             NamazKind.FAJR to 15L, NamazKind.DHUHR to 15L, NamazKind.ASR to 15L,
             NamazKind.MAGHRIB to 15L, NamazKind.ISHA to 15L, NamazKind.RAMADAN_ISHA to 60L,
         )
-        assertEquals(expected, weekendMinutes)
+        assertEquals(expected, minutes)
     }
 
     @Test
@@ -36,15 +36,8 @@ class NamazModelsTest {
     }
 
     @Test
-    fun unmute_minutes_pick_day_type() {
-        val minutes = UnmuteMinutes(weekday = 20.minutes, weekend = 30.minutes)
-
-        assertEquals(30.minutes, minutes.forDay(DayType.WEEKEND))
-    }
-
-    @Test
     fun slot_indices_number_every_slot_once_from_zero() {
-        val slots = NamazKind.entries.flatMap { kind -> DayType.entries.map { SlotKey(kind, it) } }
+        val slots = NamazKind.entries.map(::SlotKey)
 
         val indices = slots.map(SlotKey::index).sorted()
 

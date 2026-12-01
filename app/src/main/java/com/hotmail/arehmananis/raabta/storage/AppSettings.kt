@@ -4,13 +4,11 @@ import com.hotmail.arehmananis.raabta.calls.ChosenContact
 import com.hotmail.arehmananis.raabta.namaz.NamazKind
 import com.hotmail.arehmananis.raabta.namaz.Profile
 import com.hotmail.arehmananis.raabta.namaz.RamadanMode
-import com.hotmail.arehmananis.raabta.namaz.UnmuteMinutes
 import com.hotmail.arehmananis.raabta.namaz.defaultUnmuteTimes
 import com.hotmail.arehmananis.raabta.prayer.PrayerSettings
-import com.hotmail.arehmananis.raabta.serialization.DayOfWeekAsName
 import com.hotmail.arehmananis.raabta.serialization.DurationAsSeconds
+import com.hotmail.arehmananis.raabta.serialization.UnmuteDurationSerializer
 import com.hotmail.arehmananis.raabta.sound.SleepSchedule
-import java.time.DayOfWeek
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.serialization.SerialName
@@ -32,9 +30,7 @@ sealed interface RingtoneChoice {
 data class AppSettings(
     val setupCompleted: Boolean = false,
     val profile: Profile = Profile.MALE,
-    val unmuteTimes: Map<NamazKind, UnmuteMinutes> = defaultUnmuteTimes(Profile.MALE),
-    val weekendDays: Set<@Serializable(with = DayOfWeekAsName::class) DayOfWeek> =
-        setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY),
+    val unmuteTimes: Map<NamazKind, @Serializable(with = UnmuteDurationSerializer::class) Duration> = defaultUnmuteTimes(Profile.MALE),
     val ramadanMode: RamadanMode = RamadanMode.AUTO,
     val prayer: PrayerSettings = PrayerSettings(),
     @Serializable(with = DurationAsSeconds::class) val repeatWindow: Duration = 5.minutes,

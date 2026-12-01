@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.dataStoreFile
 import androidx.room.Room
 import com.hotmail.arehmananis.raabta.storage.CallHistoryRepository
+import com.hotmail.arehmananis.raabta.storage.MIGRATION_1_2
 import com.hotmail.arehmananis.raabta.storage.ObservationRepository
 import com.hotmail.arehmananis.raabta.storage.RaabtaDatabase
 import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
@@ -36,7 +37,7 @@ object StorageModule {
     @Provides
     @Singleton
     fun database(@ApplicationContext context: Context): RaabtaDatabase =
-        Room.databaseBuilder(context, RaabtaDatabase::class.java, "raabta.db").build()
+        Room.databaseBuilder(context, RaabtaDatabase::class.java, "raabta.db").addMigrations(MIGRATION_1_2).build()
 
     @Provides
     @Singleton

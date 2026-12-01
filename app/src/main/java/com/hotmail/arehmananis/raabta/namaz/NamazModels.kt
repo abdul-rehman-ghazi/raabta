@@ -1,6 +1,5 @@
 package com.hotmail.arehmananis.raabta.namaz
 
-import com.hotmail.arehmananis.raabta.serialization.DurationAsSeconds
 import com.hotmail.arehmananis.raabta.serialization.InstantAsEpochMillis
 import com.hotmail.arehmananis.raabta.sound.RingerMode
 import java.time.Instant
@@ -33,27 +32,18 @@ fun Profile.buttonFallback(): Duration = when (this) {
 /** A prayer as the app treats it: Jumu'ah replaces Dhuhr on Friday for men; Ramadan Isha replaces Isha in Ramadan. */
 enum class NamazKind { FAJR, DHUHR, JUMUAH, ASR, MAGHRIB, ISHA, RAMADAN_ISHA }
 
-enum class DayType { WEEKDAY, WEEKEND }
-
+/** Persisted in [com.hotmail.arehmananis.raabta.storage.RuntimeState.announcedSlots]; older entries also carry a day type, which decoding ignores. */
 @Serializable
-data class SlotKey(val kind: NamazKind, val dayType: DayType) {
+data class SlotKey(val kind: NamazKind) {
     /** A small, stable number per slot; unlike hashCode it never changes between processes. */
-    val index: Int get() = kind.ordinal * DayType.entries.size + dayType.ordinal
+    val index: Int get() = kind.ordinal
 }
 
-@Serializable
-data class UnmuteMinutes(
-    @Serializable(with = DurationAsSeconds::class) val weekday: Duration,
-    @Serializable(with = DurationAsSeconds::class) val weekend: Duration,
-) {
-    fun forDay(dayType: DayType): Duration = if (dayType == DayType.WEEKEND) weekend else weekday
-}
-
-fun defaultUnmuteTimes(profile: Profile): Map<NamazKind, UnmuteMinutes> =
+fun defaultUnmuteTimes(profile: Profile): Map<NamazKind, Duration> =
     when (profile) {
         Profile.MALE -> maleDefaults
         Profile.FEMALE -> femaleDefaults
-    }.mapValues { (_, minutes) -> UnmuteMinutes(minutes.minutes, minutes.minutes) }
+    }.mapValues { (_, minutes) -> minutes.minutes }
 
 private val maleDefaults = mapOf(
     NamazKind.FAJR to 20, NamazKind.DHUHR to 25, NamazKind.JUMUAH to 50, NamazKind.ASR to 20,
@@ -73,7 +63,7 @@ enum class RamadanMode { AUTO, ON, OFF }
 
 @Serializable
 sealed interface SessionPrayer {
-    @Serializable @SerialName("session.known") data class Known(val kind: NamazKind, val dayType: DayType) : SessionPrayer
+    @Serializable @SerialName("session.known") data class Known(val kind: NamazKind) : SessionPrayer
     @Serializable @SerialName("session.unmatched") data object Unmatched : SessionPrayer
 }
 

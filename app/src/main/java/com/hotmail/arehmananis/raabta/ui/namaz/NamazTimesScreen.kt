@@ -9,9 +9,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,9 +47,6 @@ import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.MinutesStepper
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
-import java.time.DayOfWeek
-import java.time.format.TextStyle
-import java.util.Locale
 import java.util.function.Consumer
 import kotlin.time.Duration.Companion.minutes
 
@@ -64,7 +57,7 @@ fun NamazTimesScreen(back: () -> Unit, viewModel: NamazTimesViewModel = hiltView
     RaabtaScaffold(title = "Namaz & unmute times", back = back) {
         LocationSection(settings.prayer.location, state.cities, viewModel)
         MethodSection(settings.prayer.method, settings.prayer.asr, viewModel)
-        WeekendAndRamadan(settings.weekendDays, settings.ramadanMode, viewModel)
+        RamadanSection(settings.ramadanMode, viewModel)
         SectionCard("Today") {
             if (state.today.isEmpty()) Text("Set a location to see prayer times.")
             state.today.forEach { TodayRow(it) }
@@ -72,9 +65,7 @@ fun NamazTimesScreen(back: () -> Unit, viewModel: NamazTimesViewModel = hiltView
         SectionCard("Unmute after (minutes)") {
             kindsFor(settings.profile).forEach { kind ->
                 val minutes = settings.unmuteTimes[kind] ?: fallbackMinutes()
-                Text(kind.label(), style = MaterialTheme.typography.titleSmall)
-                MinutesStepper("Weekdays", minutes.weekday.inWholeMinutes, 5L..120L, 5L) { viewModel.setMinutes(kind, minutes.copy(weekday = it.minutes)) }
-                MinutesStepper("Weekends", minutes.weekend.inWholeMinutes, 5L..120L, 5L) { viewModel.setMinutes(kind, minutes.copy(weekend = it.minutes)) }
+                MinutesStepper(kind.label(), minutes.inWholeMinutes, 5L..120L, 5L) { viewModel.setMinutes(kind, it.minutes) }
             }
         }
         if (settings.profile.recognisesNamazFromSilence()) LearnedTimesSection(state.learned, viewModel)
@@ -101,7 +92,7 @@ private fun TodayRow(prayer: TodayPrayer) {
 private fun LearnedRow(slot: LearnedSlot, reset: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "${slot.key.kind.label()} · ${slot.key.dayType.name.lowercase()} · +${slot.typicalOffset.inWholeMinutes} min · ${slot.sampleCount} samples",
+            "${slot.key.kind.label()} · +${slot.typicalOffset.inWholeMinutes} min · ${slot.sampleCount} samples",
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = reset) { Text("Reset") }
@@ -164,20 +155,8 @@ private fun MethodSection(method: CalcMethod, asr: AsrMethod, viewModel: NamazTi
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WeekendAndRamadan(weekend: Set<DayOfWeek>, ramadan: RamadanMode, viewModel: NamazTimesViewModel) {
-    SectionCard("Weekend days") {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DayOfWeek.entries.forEach { day ->
-                FilterChip(
-                    selected = day in weekend,
-                    onClick = { viewModel.update { it.copy(weekendDays = if (day in weekend) weekend - day else weekend + day) } },
-                    label = { Text(day.getDisplayName(TextStyle.SHORT, Locale.getDefault())) },
-                )
-            }
-        }
-    }
+private fun RamadanSection(ramadan: RamadanMode, viewModel: NamazTimesViewModel) {
     SectionCard("Ramadan (longer Isha for Taraweeh)") {
         ChoiceGroup(Choices(RamadanMode.entries, ramadan) { it.name.lowercase() }) { mode -> viewModel.update { it.copy(ramadanMode = mode) } }
     }

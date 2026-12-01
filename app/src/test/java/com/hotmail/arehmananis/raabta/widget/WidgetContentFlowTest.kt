@@ -1,7 +1,6 @@
 package com.hotmail.arehmananis.raabta.widget
 
 import androidx.datastore.core.DataStore
-import com.hotmail.arehmananis.raabta.namaz.DayType
 import com.hotmail.arehmananis.raabta.namaz.NamazKind
 import com.hotmail.arehmananis.raabta.namaz.SlotKey
 import com.hotmail.arehmananis.raabta.sound.RingerMode
@@ -36,7 +35,7 @@ class WidgetContentFlowTest {
         val emitted = mutableListOf<WidgetContent>()
         val collector = launch { repository.widgetContentFlow(clock).toList(emitted) }
 
-        repository.update { it.copy(announcedSlots = setOf(SlotKey(NamazKind.ASR, DayType.WEEKDAY))) }
+        repository.update { it.copy(announcedSlots = setOf(SlotKey(NamazKind.ASR))) }
         collector.cancel()
 
         assertEquals(1, emitted.size)

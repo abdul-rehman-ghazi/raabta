@@ -24,7 +24,7 @@ class ObservationDaoTest {
 
     @Test
     fun not_namaz_verdict_is_persisted() = runTest {
-        val id = dao.insert(observation(kind = "ASR", dayType = "WEEKDAY"))
+        val id = dao.insert(observation(kind = "ASR"))
 
         dao.setVerdict(id, "NOT_NAMAZ")
 
@@ -33,15 +33,15 @@ class ObservationDaoTest {
 
     @Test
     fun reset_slot_removes_only_that_slot() = runTest {
-        dao.insert(observation(kind = "ASR", dayType = "WEEKDAY"))
-        dao.insert(observation(kind = "ASR", dayType = "WEEKEND"))
+        dao.insert(observation(kind = "ASR"))
+        dao.insert(observation(kind = "MAGHRIB"))
 
-        dao.deleteSlot("ASR", "WEEKDAY")
+        dao.deleteSlot("ASR")
 
-        assertEquals(listOf("WEEKEND"), dao.since(0).map { it.dayType })
+        assertEquals(listOf("MAGHRIB"), dao.since(0).map { it.kind })
     }
 
-    private fun observation(kind: String, dayType: String) = SilenceObservationEntity(
-        kind = kind, dayType = dayType, epochDay = 20_000, offsetSeconds = 600, verdict = "NAMAZ",
+    private fun observation(kind: String) = SilenceObservationEntity(
+        kind = kind, epochDay = 20_000, offsetSeconds = 600, verdict = "NAMAZ",
     )
 }

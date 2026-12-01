@@ -8,7 +8,6 @@ import com.hotmail.arehmananis.raabta.namaz.NamazKind
 import com.hotmail.arehmananis.raabta.namaz.PrayerSchedule
 import com.hotmail.arehmananis.raabta.namaz.Profile
 import com.hotmail.arehmananis.raabta.namaz.SlotKey
-import com.hotmail.arehmananis.raabta.namaz.UnmuteMinutes
 import com.hotmail.arehmananis.raabta.namaz.label
 import com.hotmail.arehmananis.raabta.prayer.CityCatalog
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
@@ -24,6 +23,7 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -64,7 +64,7 @@ class NamazTimesViewModel @Inject constructor(
 
     fun update(change: (AppSettings) -> AppSettings) = viewModelScope.launch { stores.settings.update(change) }
 
-    fun setMinutes(kind: NamazKind, minutes: UnmuteMinutes) = update { it.copy(unmuteTimes = it.unmuteTimes + (kind to minutes)) }
+    fun setMinutes(kind: NamazKind, minutes: Duration) = update { it.copy(unmuteTimes = it.unmuteTimes + (kind to minutes)) }
 
     fun resetSlot(key: SlotKey) = viewModelScope.launch {
         stores.observations.resetSlot(key)
@@ -93,4 +93,4 @@ class NamazTimesStores @Inject constructor(
 fun kindsFor(profile: Profile): List<NamazKind> =
     NamazKind.entries.filter { profile == Profile.MALE || it != NamazKind.JUMUAH }
 
-fun fallbackMinutes(): UnmuteMinutes = UnmuteMinutes(20.minutes, 20.minutes)
+fun fallbackMinutes(): Duration = 20.minutes

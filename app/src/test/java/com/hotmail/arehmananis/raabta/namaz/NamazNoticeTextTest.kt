@@ -8,7 +8,7 @@ import org.junit.Test
 class NamazNoticeTextTest {
 
     private fun sessionRestoring(mode: RingerMode) =
-        NamazSession(SessionPrayer.Known(NamazKind.ASR, DayType.WEEKDAY), mode, at("16:25"), ObservationRef.NotRecorded)
+        NamazSession(SessionPrayer.Known(NamazKind.ASR), mode, at("16:25"), ObservationRef.NotRecorded)
 
     @Test
     fun title_for_restore_to_normal_says_sound_back() {

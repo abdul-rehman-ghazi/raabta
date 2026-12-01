@@ -1,9 +1,10 @@
 package com.hotmail.arehmananis.raabta.namaz
 
 import java.time.Instant
+import kotlin.time.Duration
 import kotlin.time.toJavaDuration
 
-data class HoldInput(val learned: Map<SlotKey, LearnedSlot>, val unmuteTimes: Map<NamazKind, UnmuteMinutes>)
+data class HoldInput(val learned: Map<SlotKey, LearnedSlot>, val unmuteTimes: Map<NamazKind, Duration>)
 
 sealed interface Hold {
     data class Holding(val kind: NamazKind, val until: Instant) : Hold
@@ -27,7 +28,7 @@ object NamazHold {
 
     private fun spanOf(occurrence: PrayerOccurrence, input: HoldInput): HoldSpan {
         val from = occurrence.start.plus(input.learned.getValue(occurrence.slot).typicalOffset.toJavaDuration())
-        val length = input.unmuteTimes.getValue(occurrence.kind).forDay(occurrence.dayType)
+        val length = input.unmuteTimes.getValue(occurrence.kind)
         return HoldSpan(occurrence.kind, from, from.plus(length.toJavaDuration()))
     }
 

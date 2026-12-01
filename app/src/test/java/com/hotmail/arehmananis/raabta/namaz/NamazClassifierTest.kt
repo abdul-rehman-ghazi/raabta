@@ -92,7 +92,7 @@ class NamazClassifierTest {
     @Test
     fun button_after_midnight_matches_yesterdays_isha() {
         val yesterdaysIsha = PrayerOccurrence(
-            NamazKind.ISHA, DayType.WEEKDAY, Instant.parse("2026-11-29T19:40:00Z"), Instant.parse("2026-11-30T01:40:00Z"),
+            NamazKind.ISHA, Instant.parse("2026-11-29T19:40:00Z"), Instant.parse("2026-11-30T01:40:00Z"),
         )
         val windows = maleWindows(yesterdaysIsha, fajr)
 

@@ -37,7 +37,7 @@ class LearnedSlotAnnouncer @Inject constructor(
     }
 
     private fun post(slot: LearnedSlot, occurrences: List<PrayerOccurrence>) {
-        val text = "Learned: ${slot.key.kind.label()} on ${slot.key.dayType.label()}, ${whenText(slot, occurrences)}"
+        val text = "Learned: ${slot.key.kind.label()}, ${whenText(slot, occurrences)}"
         val notification = NotificationCompat.Builder(context, Channels.LEARNING)
             .setSmallIcon(R.drawable.ic_stat_raabta)
             .setContentTitle(text)

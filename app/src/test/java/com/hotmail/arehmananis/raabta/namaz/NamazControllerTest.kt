@@ -52,8 +52,8 @@ private class FakeContext(var windows: List<DetectionWindow>) : NamazContext {
     var profile = Profile.MALE
     override suspend fun treatsManualSilenceAsNamaz() = manualSilenceIsNamaz
     override suspend fun classifyInput(at: Instant) = ClassifyInput(at, windows, emptyMap(), sleepActive)
-    override suspend fun unmuteFor(kind: NamazKind, dayType: DayType): Duration =
-        defaultUnmuteTimes(profile).getValue(kind).forDay(dayType)
+    override suspend fun unmuteFor(kind: NamazKind): Duration =
+        defaultUnmuteTimes(profile).getValue(kind)
     override suspend fun unmatchedButtonLength(): Duration = profile.buttonFallback()
 }
 
@@ -178,7 +178,7 @@ class NamazControllerTest {
 
         val outcome = controller.startFromButton()
 
-        assertEquals(RingerMode.SILENT to SessionPrayer.Known(NamazKind.ASR, DayType.WEEKDAY), ringer.current to outcome.session.prayer)
+        assertEquals(RingerMode.SILENT to SessionPrayer.Known(NamazKind.ASR), ringer.current to outcome.session.prayer)
     }
 
     @Test
@@ -188,9 +188,9 @@ class NamazControllerTest {
 
         val outcome = controller.startFromButton()
 
-        val ishaMinutes = defaultUnmuteTimes(Profile.MALE).getValue(NamazKind.ISHA).forDay(DayType.WEEKDAY)
+        val ishaMinutes = defaultUnmuteTimes(Profile.MALE).getValue(NamazKind.ISHA)
         assertEquals(
-            SessionPrayer.Known(NamazKind.ISHA, DayType.WEEKDAY) to at("22:25").plus(ishaMinutes.toJavaDuration()),
+            SessionPrayer.Known(NamazKind.ISHA) to at("22:25").plus(ishaMinutes.toJavaDuration()),
             outcome.session.prayer to outcome.session.endsAt,
         )
     }

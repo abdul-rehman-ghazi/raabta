@@ -23,7 +23,7 @@ interface NamazNotice {
 interface NamazContext {
     suspend fun treatsManualSilenceAsNamaz(): Boolean
     suspend fun classifyInput(at: Instant): ClassifyInput
-    suspend fun unmuteFor(kind: NamazKind, dayType: DayType): Duration
+    suspend fun unmuteFor(kind: NamazKind): Duration
     suspend fun unmatchedButtonLength(): Duration
 }
 

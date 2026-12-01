@@ -103,8 +103,8 @@ class NamazController(private val ports: NamazPorts, private val clock: Clock) {
         now: Instant,
         observation: ObservationRef,
     ): NamazSession {
-        val length = ports.context.unmuteFor(occurrence.kind, occurrence.dayType)
-        val prayer = SessionPrayer.Known(occurrence.kind, occurrence.dayType)
+        val length = ports.context.unmuteFor(occurrence.kind)
+        val prayer = SessionPrayer.Known(occurrence.kind)
         return NamazSession(prayer, from, now.plus(length.toJavaDuration()), observation)
     }
 

@@ -9,11 +9,11 @@ import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.toJavaDuration
 
-data class DayContext(val profile: Profile, val weekendDays: Set<DayOfWeek>, val ramadan: Boolean)
+data class DayContext(val profile: Profile, val ramadan: Boolean)
 
 /** One prayer on one day. [cap] is the latest a detection window may reach: the next prayer, or sunrise for Fajr. */
-data class PrayerOccurrence(val kind: NamazKind, val dayType: DayType, val start: Instant, val cap: Instant) {
-    val slot: SlotKey get() = SlotKey(kind, dayType)
+data class PrayerOccurrence(val kind: NamazKind, val start: Instant, val cap: Instant) {
+    val slot: SlotKey get() = SlotKey(kind)
 }
 
 data class DetectionWindow(val occurrence: PrayerOccurrence, val from: Instant, val until: Instant) {
@@ -26,18 +26,13 @@ object PrayerOccurrences {
 
     private val ISHA_CAP = 6.hours
 
-    fun dayType(date: LocalDate, weekendDays: Set<DayOfWeek>): DayType =
-        if (date.dayOfWeek in weekendDays) DayType.WEEKEND else DayType.WEEKDAY
-
     fun of(times: DailyPrayerTimes, day: DayContext): List<PrayerOccurrence> {
-        val dayType = dayType(times.date, day.weekendDays)
-        fun occurrence(kind: NamazKind, start: Instant, cap: Instant) = PrayerOccurrence(kind, dayType, start, cap)
         return listOf(
-            occurrence(NamazKind.FAJR, times.fajr, times.sunrise),
-            occurrence(middayKind(times.date, day.profile), times.dhuhr, times.asr),
-            occurrence(NamazKind.ASR, times.asr, times.maghrib),
-            occurrence(NamazKind.MAGHRIB, times.maghrib, times.isha),
-            occurrence(nightKind(day.ramadan), times.isha, times.isha.plus(ISHA_CAP.toJavaDuration())),
+            PrayerOccurrence(NamazKind.FAJR, times.fajr, times.sunrise),
+            PrayerOccurrence(middayKind(times.date, day.profile), times.dhuhr, times.asr),
+            PrayerOccurrence(NamazKind.ASR, times.asr, times.maghrib),
+            PrayerOccurrence(NamazKind.MAGHRIB, times.maghrib, times.isha),
+            PrayerOccurrence(nightKind(day.ramadan), times.isha, times.isha.plus(ISHA_CAP.toJavaDuration())),
         )
     }
 

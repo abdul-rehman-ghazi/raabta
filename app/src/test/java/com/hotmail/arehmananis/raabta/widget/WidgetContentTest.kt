@@ -1,6 +1,5 @@
 package com.hotmail.arehmananis.raabta.widget
 
-import com.hotmail.arehmananis.raabta.namaz.DayType
 import com.hotmail.arehmananis.raabta.namaz.NamazKind
 import com.hotmail.arehmananis.raabta.namaz.NamazNoticeText
 import com.hotmail.arehmananis.raabta.namaz.NamazSession
@@ -19,7 +18,7 @@ class WidgetContentTest {
     private val zone = ZoneOffset.UTC
 
     private val asrSession =
-        NamazSession(SessionPrayer.Known(NamazKind.ASR, DayType.WEEKDAY), RingerMode.NORMAL, at("16:25"), ObservationRef.NotRecorded)
+        NamazSession(SessionPrayer.Known(NamazKind.ASR), RingerMode.NORMAL, at("16:25"), ObservationRef.NotRecorded)
 
     private fun idleAt(ringer: RingerMode) = RuntimeState(namaz = NamazStatus.Inactive, lastKnownRinger = ringer)
 
