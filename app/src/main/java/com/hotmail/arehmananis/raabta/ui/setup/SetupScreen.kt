@@ -85,9 +85,8 @@ private fun profileLabel(profile: Profile): String = when (profile) {
 private fun SetupRow(item: SetupItem, profile: Profile, openNamazTimes: () -> Unit) {
     val context = LocalContext.current
     val requestPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
-    // The phone-state permission is only useful once the role is held, so ask for it as soon as the role dialog closes.
     val requestCallerIdRole = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        requestPermissions.launch(arrayOf(Manifest.permission.READ_PHONE_STATE))
+        requestPhoneStateIfRoleHeld(context, requestPermissions)
     }
     val actions = SetupActions(context, SetupLaunchers(requestPermissions, requestCallerIdRole), openNamazTimes)
     SectionCard(title(item, profile)) {
@@ -97,6 +96,16 @@ private fun SetupRow(item: SetupItem, profile: Profile, openNamazTimes: () -> Un
             TextButton(onClick = actions::openDefaultApps) { Text("Open Default apps") }
         }
     }
+}
+
+// Re-checks the role instead of trusting the result code, which varies by maker; a refusal must not be followed by another prompt.
+private fun requestPhoneStateIfRoleHeld(
+    context: Context,
+    requestPermissions: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
+) {
+    val roleHeld = context.getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_CALL_SCREENING)
+    if (!roleHeld) return
+    requestPermissions.launch(arrayOf(Manifest.permission.READ_PHONE_STATE))
 }
 
 private class SetupLaunchers(
