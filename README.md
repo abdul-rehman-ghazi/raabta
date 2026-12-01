@@ -102,6 +102,17 @@ adb shell dumpsys vibrator_manager | grep -A3 CurrentVibration
 
 Grab the APK from [**Releases**](https://github.com/abdul-rehman-ghazi/raabta/releases/latest) and sideload it. Setup walks through each permission. Notification access may first need *App info › ⋮ › Allow restricted settings*, as it does for any sideloaded app.
 
+### "App blocked to protect your device"
+
+In some countries Google Play Protect blocks *every* app installed from a browser, file manager or chat app if it declares a notification listener. Raabta needs one to notice WhatsApp calls, so it gets blocked even though it isn't harmful. To install it anyway:
+
+1. Open the **Play Store**, tap your profile picture, then **Play Protect › ⚙️ Settings**.
+2. Turn off **Scan apps with Play Protect**.
+3. Open the downloaded APK and install it.
+4. Turn **Scan apps with Play Protect** back on.
+
+Or install from a computer with `adb install raabta-vX.Y.Z.apk`, which this check doesn't apply to. Before installing, you can compare the APK's SHA-256 with the one in its release notes; the source for every release is in this repo.
+
 > Raabta is a personal, sideloaded app and isn't on the Play Store. It reads WhatsApp notifications and the call log on your device only. Nothing leaves the phone.
 
 ## Read more
