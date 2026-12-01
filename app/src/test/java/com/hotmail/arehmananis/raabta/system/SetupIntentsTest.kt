@@ -64,4 +64,23 @@ class SetupIntentsTest {
     fun battery_falls_back_to_app_details() {
         assertTrue(SetupIntents.battery(context).last().filterEquals(appDetails))
     }
+
+    @Test
+    fun battery_opens_the_optimisation_list_without_a_package() {
+        val first = SetupIntents.battery(context).first()
+
+        assertEquals(Pair(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS, null), Pair(first.action, first.data))
+    }
+
+    @Test
+    fun caller_id_fallback_opens_default_apps() {
+        val candidates = SetupIntents.callerIdApp(context)
+
+        assertEquals(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, candidates.first().action)
+    }
+
+    @Test
+    fun caller_id_fallback_ends_with_app_details() {
+        assertTrue(SetupIntents.callerIdApp(context).last().filterEquals(appDetails))
+    }
 }

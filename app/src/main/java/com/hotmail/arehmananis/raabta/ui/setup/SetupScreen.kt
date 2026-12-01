@@ -1,10 +1,13 @@
 package com.hotmail.arehmananis.raabta.ui.setup
 
 import android.Manifest
+import android.app.role.RoleManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -81,39 +85,58 @@ private fun profileLabel(profile: Profile): String = when (profile) {
 private fun SetupRow(item: SetupItem, profile: Profile, openNamazTimes: () -> Unit) {
     val context = LocalContext.current
     val requestPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
-    val actions = SetupActions(context, requestPermissions, openNamazTimes)
+    // The phone-state permission is only useful once the role is held, so ask for it as soon as the role dialog closes.
+    val requestCallerIdRole = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        requestPermissions.launch(arrayOf(Manifest.permission.READ_PHONE_STATE))
+    }
+    val actions = SetupActions(context, SetupLaunchers(requestPermissions, requestCallerIdRole), openNamazTimes)
     SectionCard(title(item, profile)) {
         Explanation(item, profile)
         FilledTonalButton(onClick = { actions.run(item) }) { Text(if (item == SetupItem.LOCATION) "Set location" else "Allow") }
+        if (item == SetupItem.CALLER_ID) {
+            TextButton(onClick = actions::openDefaultApps) { Text("Open Default apps") }
+        }
     }
 }
 
+private class SetupLaunchers(
+    val requestPermissions: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
+    val requestCallerIdRole: ManagedActivityResultLauncher<Intent, ActivityResult>,
+)
+
 private class SetupActions(
     private val context: Context,
-    private val requestPermissions: ManagedActivityResultLauncher<Array<String>, Map<String, Boolean>>,
+    private val launchers: SetupLaunchers,
     private val openNamazTimes: () -> Unit,
 ) {
     fun run(item: SetupItem) = when (item) {
         SetupItem.NOTIFICATION_ACCESS -> context.openFirstAvailable(SetupIntents.notificationAccess(context))
         SetupItem.DND_ACCESS -> context.openFirstAvailable(SetupIntents.dndAccess(context))
-        SetupItem.PHONE_AND_CALL_LOG ->
-            requestPermissions.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_CALL_LOG))
-        SetupItem.CONTACTS -> requestPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
-        SetupItem.NOTIFICATIONS -> requestPermissions.launch(notificationPermission())
+        SetupItem.CALLER_ID -> requestCallerIdRole()
+        SetupItem.CONTACTS -> launchers.requestPermissions.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+        SetupItem.NOTIFICATIONS -> launchers.requestPermissions.launch(notificationPermission())
         SetupItem.EXACT_ALARMS -> context.openFirstAvailable(SetupIntents.exactAlarms(context))
         SetupItem.BATTERY -> context.openFirstAvailable(SetupIntents.battery(context))
         SetupItem.LOCATION -> openNamazTimes()
+    }
+
+    fun openDefaultApps() = context.openFirstAvailable(SetupIntents.callerIdApp(context))
+
+    private fun requestCallerIdRole() {
+        val roleManager = context.getSystemService(RoleManager::class.java)
+        if (!roleManager.isRoleAvailable(RoleManager.ROLE_CALL_SCREENING)) return openDefaultApps()
+        launchers.requestCallerIdRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_CALL_SCREENING))
     }
 }
 
 private fun title(item: SetupItem, profile: Profile): String = when (item) {
     SetupItem.NOTIFICATION_ACCESS -> "Notification access (WhatsApp calls)"
     SetupItem.DND_ACCESS -> "Do Not Disturb access (to unmute after namaz)"
-    SetupItem.PHONE_AND_CALL_LOG -> "Phone and call log (who is calling)"
-    SetupItem.CONTACTS -> "Contacts (chosen contacts and caller names)"
+    SetupItem.CALLER_ID -> "Caller ID & spam app (phone-call ring-through)"
+    SetupItem.CONTACTS -> "Contacts (who is calling)"
     SetupItem.NOTIFICATIONS -> "Notifications"
-    SetupItem.EXACT_ALARMS -> "Alarms and reminders (unmute on time)"
-    SetupItem.BATTERY -> "Unrestricted battery"
+    SetupItem.EXACT_ALARMS -> "Alarms & reminders (unmute on time)"
+    SetupItem.BATTERY -> "Battery: don't optimise"
     SetupItem.LOCATION -> if (profile.needsPrayerLocation()) "Prayer location" else "Prayer location (optional)"
 }
 
@@ -121,6 +144,10 @@ private fun title(item: SetupItem, profile: Profile): String = when (item) {
 private fun Explanation(item: SetupItem, profile: Profile) = when (item) {
     SetupItem.NOTIFICATION_ACCESS ->
         Hint("If the switch is greyed out: App info → ⋮ → Allow restricted settings, then come back.")
+    SetupItem.CALLER_ID ->
+        Hint("Without it, phone calls won't ring through. WhatsApp ring-through, namaz unmute, learning and sleep all still work.")
+    SetupItem.CONTACTS -> Hint("Android only shows Raabta calls from saved contacts if it can read contacts.")
+    SetupItem.BATTERY -> Hint("Find Raabta in the list (choose All apps if it isn't shown) and pick \"Don't optimise\".")
     SetupItem.LOCATION -> Hint(locationHint(profile))
     else -> Unit
 }

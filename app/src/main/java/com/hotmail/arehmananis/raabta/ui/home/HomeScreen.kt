@@ -60,7 +60,7 @@ fun HomeScreen(openSetup: () -> Unit, open: (NavKey) -> Unit, viewModel: HomeVie
     RaabtaScaffold(title = "Raabta", back = null) {
         val home = (screen as? HomeScreenState.Loaded)?.home ?: return@RaabtaScaffold
         SetupRedirect(home.setupCompleted, openSetup)
-        NamazControls(home, viewModel)
+        NamazControls(home, viewModel, openSetup)
         if (home.warnings.isNotEmpty()) AttentionCard(home.warnings, openSetup)
         NavGroup(navItems(home.chosenCount, open))
     }
@@ -73,8 +73,9 @@ private fun SetupRedirect(setupCompleted: Boolean, openSetup: () -> Unit) {
 }
 
 @Composable
-private fun NamazControls(home: HomeUiState, viewModel: HomeViewModel) {
-    StatusCard(home.soundStatus, home.namazLine, viewModel::endNamaz)
+private fun NamazControls(home: HomeUiState, viewModel: HomeViewModel, openSetup: () -> Unit) {
+    val phoneCallsFooter: (@Composable () -> Unit)? = if (home.phoneCallsRingThrough) null else ({ PhoneCallsFooter(openSetup) })
+    StatusCard(home.soundStatus, home.namazLine, viewModel::endNamaz, phoneCallsFooter)
     if (home.namazLine is NamazLine.Running) return
     val height = if (home.warnings.isNotEmpty()) NamazButtonHeightWithWarnings else NamazButtonHeight
     NamazNowButton(height, viewModel::startNamaz)

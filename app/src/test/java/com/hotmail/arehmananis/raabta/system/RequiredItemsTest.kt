@@ -2,6 +2,7 @@ package com.hotmail.arehmananis.raabta.system
 
 import com.hotmail.arehmananis.raabta.namaz.Profile
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 
@@ -16,12 +17,58 @@ class RequiredItemsTest {
         val missing = requiredItems(granted, Profile.MALE)
 
         assertEquals(
-            listOf(
-                SetupItem.NOTIFICATION_ACCESS, SetupItem.PHONE_AND_CALL_LOG, SetupItem.NOTIFICATIONS,
-                SetupItem.EXACT_ALARMS, SetupItem.LOCATION,
-            ),
+            listOf(SetupItem.NOTIFICATION_ACCESS, SetupItem.NOTIFICATIONS, SetupItem.EXACT_ALARMS, SetupItem.LOCATION),
             missing,
         )
+    }
+
+    @Test
+    fun caller_id_is_never_required() {
+        val missing = requiredItems(emptySet(), Profile.MALE)
+
+        assertFalse(SetupItem.CALLER_ID in missing)
+    }
+
+    @Test
+    fun contacts_is_never_required() {
+        val missing = requiredItems(emptySet(), Profile.MALE)
+
+        assertFalse(SetupItem.CONTACTS in missing)
+    }
+
+    @Test
+    fun caller_id_and_contacts_are_listed_as_optional_when_missing() {
+        val optional = optionalItems(emptySet(), Profile.MALE)
+
+        assertEquals(listOf(SetupItem.CALLER_ID, SetupItem.CONTACTS), optional)
+    }
+
+    @Test
+    fun exact_alarms_stay_required() {
+        val missing = requiredItems(emptySet(), Profile.FEMALE)
+
+        assertTrue(SetupItem.EXACT_ALARMS in missing)
+    }
+
+    @Test
+    fun phone_calls_ring_through_needs_caller_id_and_contacts() {
+        val granted = setOf(SetupItem.CALLER_ID, SetupItem.CONTACTS)
+
+        assertTrue(phoneCallsRingThrough(granted))
+    }
+
+    @Test
+    fun phone_calls_do_not_ring_through_without_contacts() {
+        val granted = setOf(SetupItem.CALLER_ID)
+
+        assertFalse(phoneCallsRingThrough(granted))
+    }
+
+    @Test
+    fun phone_calls_do_not_ring_through_without_caller_id() {
+        val granted = setOf(SetupItem.CONTACTS)
+
+        assertFalse(phoneCallsRingThrough(granted))
     }
 
     @Test
@@ -51,8 +98,8 @@ class RequiredItemsTest {
     }
 
     @Test
-    fun male_has_no_optional_items() {
-        val optional = optionalItems(emptySet(), Profile.MALE)
+    fun male_with_everything_granted_has_no_optional_items() {
+        val optional = optionalItems(SetupItem.entries.toSet(), Profile.MALE)
 
         assertTrue(optional.isEmpty())
     }
@@ -68,6 +115,6 @@ class RequiredItemsTest {
     fun female_still_requires_every_other_missing_item() {
         val missing = requiredItems(emptySet(), Profile.FEMALE)
 
-        assertEquals(SetupItem.entries - SetupItem.LOCATION, missing)
+        assertEquals(SetupItem.entries - SetupItem.LOCATION - SetupItem.CALLER_ID - SetupItem.CONTACTS, missing)
     }
 }

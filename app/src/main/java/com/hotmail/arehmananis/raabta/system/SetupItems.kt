@@ -5,7 +5,7 @@ import com.hotmail.arehmananis.raabta.namaz.needsPrayerLocation
 
 /** Everything Raabta needs from the system, in the order setup asks for it. */
 enum class SetupItem {
-    NOTIFICATION_ACCESS, DND_ACCESS, PHONE_AND_CALL_LOG, CONTACTS, NOTIFICATIONS, EXACT_ALARMS, BATTERY, LOCATION,
+    NOTIFICATION_ACCESS, DND_ACCESS, CALLER_ID, CONTACTS, NOTIFICATIONS, EXACT_ALARMS, BATTERY, LOCATION,
 }
 
 fun requiredItems(granted: Set<SetupItem>, profile: Profile): List<SetupItem> =
@@ -14,5 +14,13 @@ fun requiredItems(granted: Set<SetupItem>, profile: Profile): List<SetupItem> =
 fun optionalItems(granted: Set<SetupItem>, profile: Profile): List<SetupItem> =
     SetupItem.entries.filter { it !in granted && isOptionalFor(it, profile) }
 
-private fun isOptionalFor(item: SetupItem, profile: Profile): Boolean =
-    item == SetupItem.LOCATION && !profile.needsPrayerLocation()
+/** Phone-call ring-through needs both: the role supplies the number, and Android only passes saved contacts' calls to it with contacts access. */
+fun phoneCallsRingThrough(granted: Set<SetupItem>): Boolean =
+    SetupItem.CALLER_ID in granted && SetupItem.CONTACTS in granted
+
+// Declining Caller ID or Contacts is a supported state, shown by the home status line instead of the attention count.
+private fun isOptionalFor(item: SetupItem, profile: Profile): Boolean = when (item) {
+    SetupItem.CALLER_ID, SetupItem.CONTACTS -> true
+    SetupItem.LOCATION -> !profile.needsPrayerLocation()
+    else -> false
+}

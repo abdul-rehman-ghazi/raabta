@@ -36,6 +36,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -88,7 +89,7 @@ private fun namazPalette(): CardPalette {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun StatusCard(status: SoundStatus, namaz: NamazLine, endNamaz: () -> Unit) {
+fun StatusCard(status: SoundStatus, namaz: NamazLine, endNamaz: () -> Unit, footer: (@Composable () -> Unit)? = null) {
     val state = CardState(status, namaz)
     val palette = cardPalette(state.kind)
     val container by animateColorAsState(palette.container, MaterialTheme.motionScheme.defaultEffectsSpec())
@@ -106,18 +107,19 @@ fun StatusCard(status: SoundStatus, namaz: NamazLine, endNamaz: () -> Unit) {
             transitionSpec = { (fadeIn(fadeSpec) togetherWith fadeOut(fadeSpec)).using(SizeTransform(clip = false) { _, _ -> snap() }) },
             label = "statusCardKind",
         ) { shown ->
-            CardBody(shown, endNamaz)
+            CardBody(shown, endNamaz, footer)
         }
     }
 }
 
 @Composable
-private fun CardBody(state: CardState, endNamaz: () -> Unit) {
+private fun CardBody(state: CardState, endNamaz: () -> Unit, footer: (@Composable () -> Unit)?) {
     val palette = cardPalette(state.kind)
     CompositionLocalProvider(LocalContentColor provides palette.content) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val namaz = state.namaz
             if (namaz is NamazLine.Running) NamazBody(namaz, palette, endNamaz) else QuietOrSoundBody(state, palette)
+            footer?.invoke()
         }
     }
 }
@@ -229,5 +231,18 @@ private fun EndNamazButton(palette: CardPalette, endNamaz: () -> Unit) {
     ) {
         Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, modifier = Modifier.size(22.dp))
         Text("End namaz now", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp))
+    }
+}
+
+/** Plain text in the card's own content colour, so it reads on every card palette. */
+@Composable
+internal fun PhoneCallsFooter(openSetup: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            "Phone calls won't ring through · WhatsApp still does",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = openSetup, colors = ButtonDefaults.textButtonColors(contentColor = LocalContentColor.current)) { Text("Set up") }
     }
 }

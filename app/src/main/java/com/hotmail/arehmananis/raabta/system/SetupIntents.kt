@@ -25,7 +25,11 @@ object SetupIntents {
     }
 
     fun battery(context: Context): List<Intent> =
-        listOf(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context)), appDetails(context))
+        listOf(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), appDetails(context))
+
+    /** Android stops showing the Caller ID role dialog after repeated refusals; Default apps still lets the user pick Raabta. */
+    fun callerIdApp(context: Context): List<Intent> =
+        listOf(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS), appDetails(context))
 
     fun appDetails(context: Context): Intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context))
 
