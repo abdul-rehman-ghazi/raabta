@@ -4,7 +4,6 @@ import android.content.Context
 import android.net.Uri
 import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -55,8 +54,8 @@ class ContactsViewModel @Inject constructor(private val settings: SettingsReposi
 
     val contacts = settings.flow.map { it.chosenContacts }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun add(contact: ChosenContact) = viewModelScope.launch {
-        settings.update { it.copy(chosenContacts = it.chosenContacts.withAdded(contact)) }
+    fun addAll(picked: List<ChosenContact>) = viewModelScope.launch {
+        settings.update { it.copy(chosenContacts = picked.fold(it.chosenContacts, List<ChosenContact>::withAdded)) }
     }
 
     fun remove(contact: ChosenContact) = viewModelScope.launch {
@@ -68,16 +67,13 @@ class ContactsViewModel @Inject constructor(private val settings: SettingsReposi
 fun ContactsScreen(back: () -> Unit, viewModel: ContactsViewModel = hiltViewModel()) {
     val contacts by viewModel.contacts.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickContact()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        when (val picked = readContact(context, uri)) {
-            is PickedContact.Found -> viewModel.add(picked.contact)
-            PickedContact.Unreadable -> Unit
-        }
+    val pick = rememberLauncherForActivityResult(PickContacts()) { uris ->
+        val found = uris.map { readContact(context, it) }.filterIsInstance<PickedContact.Found>()
+        if (found.isNotEmpty()) viewModel.addAll(found.map { it.contact })
     }
     RaabtaScaffold(title = "Chosen contacts", back = back) {
         Text("These people ring through even when the phone is silent, on WhatsApp and normal calls.")
-        Button(onClick = { pick.launchOrExplain(null, context, "This phone has no contacts picker.") }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+        Button(onClick = { pick.launchOrExplain(Unit, context,"This phone has no contacts picker.") }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
             Text("Add from contacts")
