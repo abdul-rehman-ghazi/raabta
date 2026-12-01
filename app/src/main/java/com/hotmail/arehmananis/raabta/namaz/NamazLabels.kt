@@ -1,9 +1,9 @@
 package com.hotmail.arehmananis.raabta.namaz
 
 import com.hotmail.arehmananis.raabta.sound.RingerMode
+import com.hotmail.arehmananis.raabta.time.ClockStyle
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 fun NamazKind.label(): String = when (this) {
     NamazKind.FAJR -> "Fajr"
@@ -23,10 +23,8 @@ fun SessionPrayer.label(): String = when (this) {
 /** Ending a namaz silence only brings sound back when the phone was ringing before it. */
 object NamazNoticeText {
 
-    private val hourMinute = DateTimeFormatter.ofPattern("HH:mm")
-
-    fun title(session: NamazSession, zone: ZoneId): String {
-        val endsAt = LocalTime.ofInstant(session.endsAt, zone).format(hourMinute)
+    fun title(session: NamazSession, zone: ZoneId, style: ClockStyle): String {
+        val endsAt = style.format(LocalTime.ofInstant(session.endsAt, zone))
         val prayer = session.prayer.label()
         return when (session.restoreTo) {
             RingerMode.NORMAL -> "$prayer · sound back at $endsAt"

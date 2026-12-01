@@ -9,6 +9,7 @@ import com.hotmail.arehmananis.raabta.namaz.SessionPrayer
 import com.hotmail.arehmananis.raabta.namaz.at
 import com.hotmail.arehmananis.raabta.sound.RingerMode
 import com.hotmail.arehmananis.raabta.storage.RuntimeState
+import com.hotmail.arehmananis.raabta.time.ClockStyle
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
 import org.junit.Test
@@ -16,6 +17,7 @@ import org.junit.Test
 class WidgetContentTest {
 
     private val zone = ZoneOffset.UTC
+    private val style = ClockStyle.TWENTY_FOUR_HOUR
 
     private val asrSession =
         NamazSession(SessionPrayer.Known(NamazKind.ASR), RingerMode.NORMAL, at("16:25"), ObservationRef.NotRecorded)
@@ -26,35 +28,42 @@ class WidgetContentTest {
 
     @Test
     fun idle_with_sound_on_offers_namaz_now() {
-        val content = widgetContent(idleAt(RingerMode.NORMAL), zone)
+        val content = widgetContent(idleAt(RingerMode.NORMAL), zone, style)
 
         assertEquals(WidgetContent("Sound on", WidgetAction.START_NAMAZ), content)
     }
 
     @Test
     fun idle_on_vibrate_says_ring_through_on() {
-        val content = widgetContent(idleAt(RingerMode.VIBRATE), zone)
+        val content = widgetContent(idleAt(RingerMode.VIBRATE), zone, style)
 
         assertEquals("Vibrate · ring-through on", content.status)
     }
 
     @Test
     fun idle_on_silent_says_ring_through_on() {
-        val content = widgetContent(idleAt(RingerMode.SILENT), zone)
+        val content = widgetContent(idleAt(RingerMode.SILENT), zone, style)
 
         assertEquals("Silent · ring-through on", content.status)
     }
 
     @Test
     fun running_namaz_shows_notice_title() {
-        val content = widgetContent(running, zone)
+        val content = widgetContent(running, zone, style)
 
-        assertEquals(NamazNoticeText.title(asrSession, zone), content.status)
+        assertEquals(NamazNoticeText.title(asrSession, zone, style), content.status)
+    }
+
+    @Test
+    fun running_namaz_shows_the_end_in_the_given_clock_style() {
+        val content = widgetContent(running, zone, ClockStyle.TWELVE_HOUR)
+
+        assertEquals("Asr · sound back at 4:25 PM", content.status)
     }
 
     @Test
     fun running_namaz_offers_end() {
-        val content = widgetContent(running, zone)
+        val content = widgetContent(running, zone, style)
 
         assertEquals(WidgetAction.END_NAMAZ, content.action)
     }

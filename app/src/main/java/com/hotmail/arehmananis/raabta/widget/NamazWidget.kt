@@ -36,6 +36,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.hotmail.arehmananis.raabta.R
+import com.hotmail.arehmananis.raabta.time.clockStyle
 import com.hotmail.arehmananis.raabta.ui.MainActivity
 
 class NamazWidget : GlanceAppWidget() {
@@ -43,11 +44,11 @@ class NamazWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val entryPoint = widgetEntryPoint(context)
         val clock = entryPoint.clock()
-        val initialContent = widgetContent(entryPoint.runtime().current(), clock.zone)
+        val initialContent = widgetContent(entryPoint.runtime().current(), clock.zone, context.clockStyle())
         provideContent {
             // Glance keeps one composition alive per widget and does not re-run provideGlance on updateAll, so the
             // content has to be observed here or a live widget would keep showing its first state.
-            val content by remember { entryPoint.runtime().widgetContentFlow(clock) }.collectAsState(initialContent)
+            val content by remember { entryPoint.runtime().widgetContentFlow(clock, context::clockStyle) }.collectAsState(initialContent)
             GlanceTheme(colors = RaabtaWidgetColors) { WidgetBody(content) }
         }
     }

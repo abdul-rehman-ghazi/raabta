@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.glance.appwidget.updateAll
 import com.hotmail.arehmananis.raabta.di.ApplicationScope
+import com.hotmail.arehmananis.raabta.time.clockStyle
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,7 +22,7 @@ class WidgetRefresher @Inject constructor(
     fun start() {
         val entryPoint = widgetEntryPoint(context)
         scope.launch {
-            entryPoint.runtime().widgetContentFlow(entryPoint.clock()).collect { refreshWidgets() }
+            entryPoint.runtime().widgetContentFlow(entryPoint.clock(), context::clockStyle).collect { refreshWidgets() }
         }
     }
 

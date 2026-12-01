@@ -10,6 +10,7 @@ import com.hotmail.arehmananis.raabta.system.NotificationIds
 import com.hotmail.arehmananis.raabta.system.cancelNotification
 import com.hotmail.arehmananis.raabta.system.openAppIntent
 import com.hotmail.arehmananis.raabta.system.postNotification
+import com.hotmail.arehmananis.raabta.time.clockStyle
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import javax.inject.Inject
@@ -22,7 +23,7 @@ class NamazNotification @Inject constructor(
     override fun show(session: NamazSession) {
         val notification = NotificationCompat.Builder(context, Channels.NAMAZ)
             .setSmallIcon(R.drawable.ic_stat_raabta)
-            .setContentTitle(NamazNoticeText.title(session, clock.zone))
+            .setContentTitle(NamazNoticeText.title(session, clock.zone, context.clockStyle()))
             .setContentText(NamazNoticeText.body(session))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

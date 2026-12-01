@@ -28,6 +28,8 @@ import androidx.lifecycle.viewModelScope
 import com.hotmail.arehmananis.raabta.reminder.SilentReminder
 import com.hotmail.arehmananis.raabta.sound.SleepSchedule
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
+import com.hotmail.arehmananis.raabta.time.ClockStyle
+import com.hotmail.arehmananis.raabta.time.currentClockStyle
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
 import com.hotmail.arehmananis.raabta.ui.SectionCard
 import com.hotmail.arehmananis.raabta.ui.SwitchRow
@@ -60,12 +62,13 @@ class SleepViewModel @Inject constructor(
 @Composable
 fun SleepScreen(back: () -> Unit, viewModel: SleepViewModel = hiltViewModel()) {
     val sleep by viewModel.sleep.collectAsStateWithLifecycle()
+    val style = currentClockStyle()
     RaabtaScaffold(title = "Sleep schedule", back = back) {
         Text("Silence during these hours is normal. Raabta never changes the ringer for sleep.")
         SectionCard("Hours") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TimeButton("Start ${sleep.start}", sleep.start) { time -> viewModel.update { it.copy(start = time) } }
-                TimeButton("End ${sleep.end}", sleep.end) { time -> viewModel.update { it.copy(end = time) } }
+                TimeButton("Start ${style.format(sleep.start)}", sleep.start) { time -> viewModel.update { it.copy(start = time) } }
+                TimeButton("End ${style.format(sleep.end)}", sleep.end) { time -> viewModel.update { it.copy(end = time) } }
             }
         }
         SectionCard("Nights (the evening it starts)") {
@@ -94,7 +97,7 @@ private fun RowScope.TimeButton(label: String, initial: LocalTime, onPicked: (Lo
     var open by remember { mutableStateOf(false) }
     FilledTonalButton(onClick = { open = true }, modifier = Modifier.weight(1f)) { Text(label) }
     if (!open) return
-    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
+    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = currentClockStyle() == ClockStyle.TWENTY_FOUR_HOUR)
     AlertDialog(
         onDismissRequest = { open = false },
         confirmButton = {

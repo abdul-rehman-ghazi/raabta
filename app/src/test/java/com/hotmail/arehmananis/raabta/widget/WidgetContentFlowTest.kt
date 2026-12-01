@@ -6,6 +6,7 @@ import com.hotmail.arehmananis.raabta.namaz.SlotKey
 import com.hotmail.arehmananis.raabta.sound.RingerMode
 import com.hotmail.arehmananis.raabta.storage.RuntimeRepository
 import com.hotmail.arehmananis.raabta.storage.RuntimeState
+import com.hotmail.arehmananis.raabta.time.ClockStyle
 import java.time.Clock
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
@@ -33,7 +34,7 @@ class WidgetContentFlowTest {
     fun runtime_change_unrelated_to_the_widget_emits_nothing_new() = runTest(UnconfinedTestDispatcher()) {
         val repository = RuntimeRepository(InMemoryStore(RuntimeState()))
         val emitted = mutableListOf<WidgetContent>()
-        val collector = launch { repository.widgetContentFlow(clock).toList(emitted) }
+        val collector = launch { repository.widgetContentFlow(clock) { ClockStyle.TWENTY_FOUR_HOUR }.toList(emitted) }
 
         repository.update { it.copy(announcedSlots = setOf(SlotKey(NamazKind.ASR))) }
         collector.cancel()
@@ -45,7 +46,7 @@ class WidgetContentFlowTest {
     fun ringer_change_emits_new_content() = runTest(UnconfinedTestDispatcher()) {
         val repository = RuntimeRepository(InMemoryStore(RuntimeState()))
         val emitted = mutableListOf<WidgetContent>()
-        val collector = launch { repository.widgetContentFlow(clock).toList(emitted) }
+        val collector = launch { repository.widgetContentFlow(clock) { ClockStyle.TWENTY_FOUR_HOUR }.toList(emitted) }
 
         repository.update { it.copy(lastKnownRinger = RingerMode.SILENT) }
         collector.cancel()

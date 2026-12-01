@@ -9,11 +9,11 @@ import com.hotmail.arehmananis.raabta.system.Channels
 import com.hotmail.arehmananis.raabta.system.NotificationIds
 import com.hotmail.arehmananis.raabta.system.openAppIntent
 import com.hotmail.arehmananis.raabta.system.postNotification
+import com.hotmail.arehmananis.raabta.time.clockStyle
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import kotlin.time.toJavaDuration
 
@@ -52,7 +52,7 @@ class LearnedSlotAnnouncer @Inject constructor(
         val today = occurrences.lastOrNull { it.kind == slot.key.kind }
             ?: return "about ${slot.typicalOffset.inWholeMinutes} min after it begins"
         val typical = LocalTime.ofInstant(today.start.plus(slot.typicalOffset.toJavaDuration()), clock.zone)
-        return "about ${typical.format(DateTimeFormatter.ofPattern("HH:mm"))}"
+        return "about ${context.clockStyle().format(typical)}"
     }
 }
 

@@ -51,9 +51,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.hotmail.arehmananis.raabta.time.ClockStyle
+import com.hotmail.arehmananis.raabta.time.currentClockStyle
 import com.hotmail.arehmananis.raabta.ui.GoldTextOnBrandGreen
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 private enum class CardKind { SOUND_ON, QUIET, NAMAZ }
 
@@ -67,10 +67,6 @@ private data class CardState(val status: SoundStatus, val namaz: NamazLine) {
 }
 
 private data class CardPalette(val container: Color, val content: Color, val accent: Color, val cornerRadius: Dp)
-
-private val ClockFormat = DateTimeFormatter.ofPattern("HH:mm")
-
-private fun LocalTime.clock(): String = format(ClockFormat)
 
 @Composable
 private fun cardPalette(kind: CardKind): CardPalette {
@@ -182,16 +178,16 @@ private fun HoldRow(hold: NamazLine.Holding) {
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(holdText(hold), style = MaterialTheme.typography.bodyMedium)
+            Text(holdText(hold, currentClockStyle()), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
 
-private fun holdText(hold: NamazLine.Holding) = buildAnnotatedString {
+private fun holdText(hold: NamazLine.Holding, style: ClockStyle) = buildAnnotatedString {
     append("Calls held for ")
     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(hold.label) }
     append(" until ")
-    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(hold.until.clock()) }
+    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(style.format(hold.until)) }
 }
 
 @Composable
@@ -202,7 +198,7 @@ private fun NamazBody(running: NamazLine.Running, palette: CardPalette, endNamaz
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.padding(top = 10.dp),
     )
-    Text(running.endsAt.clock(), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
+    Text(currentClockStyle().format(running.endsAt), style = MaterialTheme.typography.displayLarge, fontWeight = FontWeight.Bold)
     RollingCountdown(running.minutesLeft)
     EndNamazButton(palette, endNamaz)
 }

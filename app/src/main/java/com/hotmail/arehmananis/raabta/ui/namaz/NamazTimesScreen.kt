@@ -42,6 +42,7 @@ import com.hotmail.arehmananis.raabta.prayer.AsrMethod
 import com.hotmail.arehmananis.raabta.prayer.CalcMethod
 import com.hotmail.arehmananis.raabta.prayer.LocationSetting
 import com.hotmail.arehmananis.raabta.prayer.PrayerLocation
+import com.hotmail.arehmananis.raabta.time.currentClockStyle
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
 import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.MinutesStepper
@@ -84,7 +85,7 @@ private fun LearnedTimesSection(learned: List<LearnedSlot>, viewModel: NamazTime
 private fun TodayRow(prayer: TodayPrayer) {
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(prayer.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        Text("${prayer.time}", style = MaterialTheme.typography.titleMedium)
+        Text(currentClockStyle().format(prayer.time), style = MaterialTheme.typography.titleMedium)
     }
 }
 
