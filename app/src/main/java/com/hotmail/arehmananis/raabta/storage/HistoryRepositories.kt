@@ -23,8 +23,10 @@ class CallHistoryRepository(private val dao: CallRecordDao) {
 
     suspend fun save(record: CallRecord) {
         dao.insert(CallRecordEntity(callerKeys = record.caller.keys.joinToString("\n") { it.value }, atMillis = record.at.toEpochMilli()))
-        dao.deleteBefore(record.at.minus(CALL_MEMORY).toEpochMilli())
+        prune(record.at)
     }
+
+    suspend fun prune(now: Instant) = dao.deleteBefore(now.minus(CALL_MEMORY).toEpochMilli())
 
     private fun toRecord(entity: CallRecordEntity): CallRecord {
         val keys = entity.callerKeys.split("\n").filter(String::isNotEmpty).map(::CallerKey).toSet()

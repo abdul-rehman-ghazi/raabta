@@ -5,7 +5,6 @@ import com.hotmail.arehmananis.raabta.sound.RingerControl
 import com.hotmail.arehmananis.raabta.sound.SoundInputs
 import com.hotmail.arehmananis.raabta.sound.SoundState
 import com.hotmail.arehmananis.raabta.sound.resolveSoundState
-import com.hotmail.arehmananis.raabta.storage.CallHistoryRepository
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
 import java.time.Clock
 import java.time.LocalDateTime
@@ -14,7 +13,7 @@ import kotlin.time.Duration
 
 class AndroidCallEnvironment @Inject constructor(
     private val settings: SettingsRepository,
-    private val history: CallHistoryRepository,
+    private val callMemory: CallMemory,
     private val sources: SoundSources,
 ) : CallEnvironment {
 
@@ -32,9 +31,9 @@ class AndroidCallEnvironment @Inject constructor(
 
     override suspend fun repeatWindow(): Duration = settings.current().repeatWindow
 
-    override suspend fun recentCalls(): RecentCalls = history.recent(sources.clock.instant())
+    override suspend fun recentCalls(): RecentCalls = callMemory.recent()
 
-    override suspend fun saveCall(record: CallRecord) = history.save(record)
+    override suspend fun saveCall(record: CallRecord) = callMemory.save(record)
 }
 
 /** What decides the current sound state, bundled to keep constructors small. */

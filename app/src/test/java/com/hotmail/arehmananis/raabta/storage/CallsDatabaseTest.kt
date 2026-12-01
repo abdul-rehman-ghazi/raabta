@@ -36,4 +36,29 @@ class CallsDatabaseTest {
 
         assertEquals(listOf(saved), recent.records)
     }
+
+    @Test
+    fun prune_deletes_calls_older_than_fifteen_minutes() = runTest {
+        val repository = CallHistoryRepository(database.callRecordDao())
+        val now = Instant.ofEpochSecond(1_700_000_000)
+        repository.save(callAt(now.minusSeconds(16 * 60)))
+
+        repository.prune(now)
+
+        assertEquals(emptyList(), database.callRecordDao().since(0))
+    }
+
+    @Test
+    fun prune_keeps_recent_calls() = runTest {
+        val repository = CallHistoryRepository(database.callRecordDao())
+        val now = Instant.ofEpochSecond(1_700_000_000)
+        val recentCall = callAt(now.minusSeconds(14 * 60))
+        repository.save(recentCall)
+
+        repository.prune(now)
+
+        assertEquals(listOf(recentCall), repository.recent(now).records)
+    }
+
+    private fun callAt(at: Instant) = CallRecord(CallerIdentity(setOf(CallerKey("+923001234567"))), at)
 }

@@ -58,7 +58,7 @@ Raabta needs this access to unmute your phone after namaz, and to notice when yo
 All of this is stored in the app's private storage on your phone.
 
 - **Recent calls:** incoming call numbers, matching contact names and WhatsApp caller names. Kept for 15 minutes, then deleted.
-- **Silence observations:** which prayer, the date, and how many minutes after the prayer time you silenced your phone. Raabta uses them to learn jamaat times. Kept for 28 days, then deleted.
+- **Silence observations:** which prayer, the date, and how many minutes after the prayer time you silenced your phone. Raabta uses them to learn jamaat times. Raabta keeps the last 28 days; older ones are removed as new ones are recorded.
 - **Settings:** your profile (male or female default unmute times), unmute minutes, sleep hours, ringtone choice, repeat-call window, reminder delay, prayer calculation method, chosen contacts and prayer location. Kept until you change or remove them, or uninstall the app.
 
 ## Backup
@@ -73,7 +73,7 @@ The recent-calls database is left out of backups and phone-to-phone transfers.
 - Reset a learned jamaat slot on the Namaz screen.
 - To delete everything, open Android Settings, then Apps, then Raabta, then Storage, and tap Clear storage. Or uninstall Raabta.
 
-Recent calls and silence observations also delete themselves, after 15 minutes and 28 days.
+Recent calls delete themselves 15 minutes after the call. Silence observations older than 28 days are removed as new ones are recorded.
 
 ## Children
 

@@ -78,6 +78,7 @@
         <receiver android:name=".namaz.NamazActionReceiver" android:exported="false" />
         <receiver android:name=".reminder.ReminderAlarmReceiver" android:exported="false" />
         <receiver android:name=".reminder.ReminderActionReceiver" android:exported="false" />
+        <receiver android:name=".calls.CallPurgeReceiver" android:exported="false" />
         <receiver android:name=".namaz.TimezoneReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
