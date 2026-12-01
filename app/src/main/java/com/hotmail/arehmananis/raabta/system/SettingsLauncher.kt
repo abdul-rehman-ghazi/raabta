@@ -12,6 +12,12 @@ fun Context.openFirstAvailable(candidates: List<Intent>) {
     Toast.makeText(this, "Couldn't open settings on this phone.", Toast.LENGTH_LONG).show()
 }
 
+/** A phone can lack an app for any intent, such as a web browser, and the user should be told rather than see nothing. */
+fun Context.openOrExplain(intent: Intent, missingMessage: String) {
+    if (startedSuccessfully(intent)) return
+    Toast.makeText(this, missingMessage, Toast.LENGTH_LONG).show()
+}
+
 private fun Context.startedSuccessfully(intent: Intent): Boolean = try {
     startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     true

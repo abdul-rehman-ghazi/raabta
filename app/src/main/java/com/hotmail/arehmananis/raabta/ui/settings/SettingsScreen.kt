@@ -35,6 +35,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.hotmail.arehmananis.raabta.BuildConfig
 import com.hotmail.arehmananis.raabta.namaz.Profile
 import com.hotmail.arehmananis.raabta.namaz.defaultUnmuteTimes
 import com.hotmail.arehmananis.raabta.reminder.SilentReminder
@@ -44,6 +45,8 @@ import com.hotmail.arehmananis.raabta.storage.ReminderDelay
 import com.hotmail.arehmananis.raabta.storage.RingtoneChoice
 import com.hotmail.arehmananis.raabta.storage.SettingsRepository
 import com.hotmail.arehmananis.raabta.system.launchOrExplain
+import com.hotmail.arehmananis.raabta.system.openOrExplain
+import com.hotmail.arehmananis.raabta.system.privacyPolicyIntent
 import com.hotmail.arehmananis.raabta.ui.ChoiceGroup
 import com.hotmail.arehmananis.raabta.ui.Choices
 import com.hotmail.arehmananis.raabta.ui.RaabtaScaffold
@@ -88,6 +91,18 @@ fun SettingsScreen(back: () -> Unit, viewModel: SettingsViewModel = hiltViewMode
         RepeatWindowSection(settings.repeatWindow, viewModel::chooseRepeatWindow)
         ReminderSection(settings.reminderDelay, viewModel::chooseReminderDelay)
         RingtoneSection(settings.ringtone, viewModel::testRing) { choice -> viewModel.update { it.copy(ringtone = choice) } }
+        AboutSection()
+    }
+}
+
+@Composable
+private fun AboutSection() {
+    val context = LocalContext.current
+    SectionCard("About") {
+        Text("Raabta ${BuildConfig.VERSION_NAME}")
+        OutlinedButton(onClick = { context.openOrExplain(privacyPolicyIntent(), "This phone has no web browser.") }) {
+            Text("Privacy policy")
+        }
     }
 }
 
