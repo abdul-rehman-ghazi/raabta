@@ -27,11 +27,20 @@ class WidgetLayoutTest {
 
     @Test
     fun four_by_two_gets_tall() {
-        val size = DpSize(276.dp, 130.dp)
+        val size = DpSize(276.dp, 160.dp)
 
         val layout = widgetLayoutFor(size)
 
         assertEquals(WidgetLayout.TALL, layout)
+    }
+
+    @Test
+    fun just_under_tall_height_gets_medium() {
+        val size = DpSize(276.dp, 139.dp)
+
+        val layout = widgetLayoutFor(size)
+
+        assertEquals(WidgetLayout.MEDIUM, layout)
     }
 
     @Test
@@ -45,7 +54,7 @@ class WidgetLayoutTest {
 
     @Test
     fun narrow_but_tall_gets_small() {
-        val size = DpSize(130.dp, 130.dp)
+        val size = DpSize(130.dp, 160.dp)
 
         val layout = widgetLayoutFor(size)
 

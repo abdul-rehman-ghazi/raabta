@@ -8,7 +8,7 @@ enum class WidgetLayout { SMALL, MEDIUM, TALL }
 object WidgetSizes {
     val SMALL = DpSize(110.dp, 40.dp)
     val MEDIUM = DpSize(250.dp, 40.dp)
-    val TALL = DpSize(250.dp, 110.dp)
+    val TALL = DpSize(250.dp, 140.dp)
 
     val all: Set<DpSize> = setOf(SMALL, MEDIUM, TALL)
 }

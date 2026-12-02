@@ -32,7 +32,6 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.RowScope
 import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
@@ -160,6 +159,12 @@ private fun actionButtonColors(content: WidgetContent): ActionButtonColors =
 private fun shownActionCallback(content: WidgetContent): Action =
     actionRunCallback<ToggleNamazAction>(actionParametersOf(ToggleNamazAction.ShownActionKey to content.action.name))
 
+private fun GlanceModifier.actionButtonSurface(content: WidgetContent, colors: ActionButtonColors): GlanceModifier =
+    background(colors.background)
+        .cornerRadius(20.dp)
+        .semantics { contentDescription = content.action.label() }
+        .clickable(shownActionCallback(content))
+
 @Composable
 private fun ActionIcon(colors: ActionButtonColors, size: Dp) {
     Image(
@@ -176,12 +181,9 @@ private fun ActionButton(content: WidgetContent, modifier: GlanceModifier = Glan
     val colors = actionButtonColors(content)
     Row(
         modifier = modifier
-            .background(colors.background)
-            .cornerRadius(20.dp)
+            .actionButtonSurface(content, colors)
             // 14dp plus the 20dp label line reaches the 48dp minimum touch target.
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-            .semantics { contentDescription = content.action.label() }
-            .clickable(shownActionCallback(content)),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -200,10 +202,7 @@ private fun IconOnlyActionButton(content: WidgetContent) {
     Box(
         modifier = GlanceModifier
             .size(48.dp)
-            .background(colors.background)
-            .cornerRadius(20.dp)
-            .semantics { contentDescription = content.action.label() }
-            .clickable(shownActionCallback(content)),
+            .actionButtonSurface(content, colors),
         contentAlignment = Alignment.Center,
     ) {
         ActionIcon(colors, size = 24.dp)
