@@ -162,13 +162,12 @@ private class DayNightColor(val day: Color, val night: Color) {
     fun provider(alpha: Float = 1f): ColorProvider = ColorProvider(day = day.copy(alpha = alpha), night = night.copy(alpha = alpha))
 }
 
-// Glance cannot apply alpha to a theme ColorProvider, so both the status colour and its 80% detail tint come from
-// these concrete day and night colours, which mirror the onSurface roles in RaabtaWidgetColors.
+// Glance cannot apply alpha to a theme ColorProvider, so the colours are read from the widget's colour schemes.
 private fun statusTextColor(content: WidgetContent): DayNightColor =
     if (content.isNamaz) {
         DayNightColor(day = WidgetColors.lightGold, night = WidgetColors.lightGold)
     } else {
-        DayNightColor(day = WidgetColors.darkSurface, night = WidgetColors.lightSurface)
+        DayNightColor(day = RaabtaLightScheme.onSurface, night = RaabtaDarkScheme.onSurface)
     }
 
 private class ActionButtonColors(val background: ColorProvider, val content: ColorProvider)

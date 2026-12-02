@@ -13,21 +13,22 @@ object WidgetColors {
     val darkSurface = Color(0xFF1B221E)
 }
 
-val RaabtaWidgetColors = ColorProviders(
-    light = lightColorScheme(
-        primary = WidgetColors.green,
-        onPrimary = Color.White,
-        surface = WidgetColors.lightSurface,
-        onSurface = WidgetColors.darkSurface,
-        background = WidgetColors.lightSurface,
-        onBackground = WidgetColors.darkSurface,
-    ),
-    dark = darkColorScheme(
-        primary = WidgetColors.lightGold,
-        onPrimary = WidgetColors.green,
-        surface = WidgetColors.darkSurface,
-        onSurface = WidgetColors.lightSurface,
-        background = WidgetColors.darkSurface,
-        onBackground = WidgetColors.lightSurface,
-    ),
+internal val RaabtaLightScheme = lightColorScheme(
+    primary = WidgetColors.green,
+    onPrimary = Color.White,
+    surface = WidgetColors.lightSurface,
+    onSurface = WidgetColors.darkSurface,
+    background = WidgetColors.lightSurface,
+    onBackground = WidgetColors.darkSurface,
 )
+
+internal val RaabtaDarkScheme = darkColorScheme(
+    primary = WidgetColors.lightGold,
+    onPrimary = WidgetColors.green,
+    surface = WidgetColors.darkSurface,
+    onSurface = WidgetColors.lightSurface,
+    background = WidgetColors.darkSurface,
+    onBackground = WidgetColors.lightSurface,
+)
+
+val RaabtaWidgetColors = ColorProviders(light = RaabtaLightScheme, dark = RaabtaDarkScheme)
