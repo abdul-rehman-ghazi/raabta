@@ -12,13 +12,23 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+private const val IDLE_DETAIL = "Tap Namaz now to hold calls while you pray."
+
 enum class WidgetAction { START_NAMAZ, END_NAMAZ }
 
-data class WidgetContent(val status: String, val action: WidgetAction)
+data class WidgetContent(val status: String, val detail: String, val action: WidgetAction)
 
 fun widgetContent(runtime: RuntimeState, zone: ZoneId, style: ClockStyle): WidgetContent = when (val namaz = runtime.namaz) {
-    is NamazStatus.Active -> WidgetContent(NamazNoticeText.title(namaz.session, zone, style), WidgetAction.END_NAMAZ)
-    NamazStatus.Inactive -> WidgetContent(idleStatus(runtime.lastKnownRinger), WidgetAction.START_NAMAZ)
+    is NamazStatus.Active -> WidgetContent(
+        status = NamazNoticeText.title(namaz.session, zone, style),
+        detail = NamazNoticeText.body(namaz.session),
+        action = WidgetAction.END_NAMAZ,
+    )
+    NamazStatus.Inactive -> WidgetContent(
+        status = idleStatus(runtime.lastKnownRinger),
+        detail = IDLE_DETAIL,
+        action = WidgetAction.START_NAMAZ,
+    )
 }
 
 // The zone and clock style are read per emission because the clock outlives the process's first zone if the owner

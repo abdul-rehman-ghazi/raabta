@@ -30,7 +30,24 @@ class WidgetContentTest {
     fun idle_with_sound_on_offers_namaz_now() {
         val content = widgetContent(idleAt(RingerMode.NORMAL), zone, style)
 
-        assertEquals(WidgetContent("Sound on", WidgetAction.START_NAMAZ), content)
+        assertEquals(
+            WidgetContent("Sound on", "Tap Namaz now to hold calls while you pray.", WidgetAction.START_NAMAZ),
+            content,
+        )
+    }
+
+    @Test
+    fun idle_detail_explains_the_namaz_button() {
+        val content = widgetContent(idleAt(RingerMode.VIBRATE), zone, style)
+
+        assertEquals("Tap Namaz now to hold calls while you pray.", content.detail)
+    }
+
+    @Test
+    fun running_namaz_detail_is_the_notice_body() {
+        val content = widgetContent(running, zone, style)
+
+        assertEquals(NamazNoticeText.body(asrSession), content.detail)
     }
 
     @Test
