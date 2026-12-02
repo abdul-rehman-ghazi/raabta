@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Raabta</string>
     <string name="widget_label">Namaz</string>
+    <string name="widget_button_label">Namaz button</string>
+    <string name="widget_card_label">Namaz card</string>
     <string name="widget_description">Start or end a namaz silence from the home screen</string>
 </resources>

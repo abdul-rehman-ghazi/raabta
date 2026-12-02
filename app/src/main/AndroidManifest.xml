@@ -70,6 +70,24 @@
                 android:resource="@xml/namaz_widget_info" />
         </receiver>
 
+        <receiver android:name=".widget.NamazButtonWidgetReceiver" android:exported="true" android:label="@string/widget_button_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/namaz_widget_button_info" />
+        </receiver>
+
+        <receiver android:name=".widget.NamazCardWidgetReceiver" android:exported="true" android:label="@string/widget_card_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/namaz_widget_card_info" />
+        </receiver>
+
         <!-- Direct-boot aware so an overdue namaz unmute runs before the first unlock after a reboot. -->
         <receiver
             android:name=".namaz.UnmuteAlarmReceiver"

@@ -6,3 +6,11 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 class NamazWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = NamazWidget()
 }
+
+class NamazButtonWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = NamazWidget()
+}
+
+class NamazCardWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = NamazWidget()
+}
