@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -32,7 +32,6 @@ import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
-import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.padding
@@ -46,20 +45,30 @@ import androidx.glance.unit.ColorProvider
 import com.hotmail.arehmananis.raabta.R
 import com.hotmail.arehmananis.raabta.time.clockStyle
 import com.hotmail.arehmananis.raabta.ui.MainActivity
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 
 class NamazWidget : GlanceAppWidget() {
 
     override val sizeMode = SizeMode.Responsive(WidgetSizes.all)
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val entryPoint = widgetEntryPoint(context)
-        val clock = entryPoint.clock()
-        val initialContent = widgetContent(entryPoint.runtime().current(), clock.zone, context.clockStyle())
-        provideContent {
+        coroutineScope {
+            val entryPoint = widgetEntryPoint(context)
+            val clock = entryPoint.clock()
+            val initialContent = widgetContent(entryPoint.runtime().current(), clock.zone, context.clockStyle())
             // Glance keeps one composition alive per widget and does not re-run provideGlance on updateAll, so the
-            // content has to be observed here or a live widget would keep showing its first state.
-            val content by remember { entryPoint.runtime().widgetContentFlow(clock, context::clockStyle) }.collectAsState(initialContent)
-            GlanceTheme(colors = RaabtaWidgetColors) { WidgetBody(content) }
+            // content has to be observed inside this session or a live widget would keep showing its first state.
+            // Responsive mode runs the content lambda once per declared size, so the shared state keeps that to a
+            // single subscription.
+            val content = entryPoint.runtime()
+                .widgetContentFlow(clock, context::clockStyle)
+                .stateIn(this, SharingStarted.Eagerly, initialContent)
+            provideContent {
+                val current by content.collectAsState()
+                GlanceTheme(colors = RaabtaWidgetColors) { WidgetBody(current) }
+            }
         }
     }
 }
@@ -96,7 +105,11 @@ private fun MediumBody(content: WidgetContent) {
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        StatusText(content, fontSize = 14.sp, modifier = GlanceModifier.defaultWeight().padding(end = 8.dp))
+        StatusText(
+            content,
+            fontSize = 14.sp,
+            modifier = GlanceModifier.defaultWeight().padding(end = 8.dp).clickable(actionStartActivity<MainActivity>()),
+        )
         ActionButton(content)
     }
 }
@@ -104,9 +117,17 @@ private fun MediumBody(content: WidgetContent) {
 @Composable
 private fun TallBody(content: WidgetContent) {
     Column(modifier = GlanceModifier.fillMaxSize().widgetSurface(content).padding(16.dp)) {
-        StatusText(content, fontSize = 16.sp)
-        DetailText(content)
-        Spacer(modifier = GlanceModifier.defaultWeight())
+        // The weighted text block absorbs any overflow, and the unweighted button is measured first, so a long
+        // string or a large font clips the text instead of the button.
+        Column(
+            modifier = GlanceModifier
+                .defaultWeight()
+                .fillMaxWidth()
+                .clickable(actionStartActivity<MainActivity>()),
+        ) {
+            StatusText(content, fontSize = 16.sp)
+            DetailText(content)
+        }
         ActionButton(content, modifier = GlanceModifier.fillMaxWidth())
     }
 }
@@ -119,12 +140,11 @@ private fun GlanceModifier.widgetSurface(content: WidgetContent): GlanceModifier
 
 @Composable
 private fun StatusText(content: WidgetContent, fontSize: TextUnit, modifier: GlanceModifier = GlanceModifier) {
-    val color = if (content.isNamaz) ColorProvider(WidgetColors.lightGold) else GlanceTheme.colors.onSurface
     Text(
         text = content.status,
-        style = TextStyle(color = color, fontSize = fontSize, fontWeight = FontWeight.Medium),
+        style = TextStyle(color = statusTextColor(content).provider(), fontSize = fontSize, fontWeight = FontWeight.Medium),
         maxLines = 2,
-        modifier = modifier.clickable(actionStartActivity<MainActivity>()),
+        modifier = modifier,
     )
 }
 
@@ -132,18 +152,23 @@ private fun StatusText(content: WidgetContent, fontSize: TextUnit, modifier: Gla
 private fun DetailText(content: WidgetContent) {
     Text(
         text = content.detail,
-        style = TextStyle(color = detailColor(content), fontSize = 13.sp, fontWeight = FontWeight.Normal),
+        style = TextStyle(color = statusTextColor(content).provider(alpha = DETAIL_ALPHA), fontSize = 13.sp, fontWeight = FontWeight.Normal),
         maxLines = 2,
-        modifier = GlanceModifier.padding(top = 4.dp).clickable(actionStartActivity<MainActivity>()),
+        modifier = GlanceModifier.padding(top = 4.dp),
     )
 }
 
-// Glance cannot apply alpha to a theme ColorProvider, so the 80% tint is derived from the concrete status colours.
-private fun detailColor(content: WidgetContent): ColorProvider =
+private class DayNightColor(val day: Color, val night: Color) {
+    fun provider(alpha: Float = 1f): ColorProvider = ColorProvider(day = day.copy(alpha = alpha), night = night.copy(alpha = alpha))
+}
+
+// Glance cannot apply alpha to a theme ColorProvider, so both the status colour and its 80% detail tint come from
+// these concrete day and night colours, which mirror the onSurface roles in RaabtaWidgetColors.
+private fun statusTextColor(content: WidgetContent): DayNightColor =
     if (content.isNamaz) {
-        ColorProvider(day = WidgetColors.lightGold.copy(alpha = DETAIL_ALPHA), night = WidgetColors.lightGold.copy(alpha = DETAIL_ALPHA))
+        DayNightColor(day = WidgetColors.lightGold, night = WidgetColors.lightGold)
     } else {
-        ColorProvider(day = WidgetColors.darkSurface.copy(alpha = DETAIL_ALPHA), night = WidgetColors.lightSurface.copy(alpha = DETAIL_ALPHA))
+        DayNightColor(day = WidgetColors.darkSurface, night = WidgetColors.lightSurface)
     }
 
 private class ActionButtonColors(val background: ColorProvider, val content: ColorProvider)
